@@ -13,7 +13,7 @@ Duplo clique em `iniciar.command`. Abre http://localhost:3000. Para desligar, fe
 Edita o bloco `CONFIG` em `public/taller.js`: nome, número de WhatsApp que recebe as marcações, telefone, morada, horário, serviços e feriados locais.
 
 ## Painel da oficina
-http://localhost:3000/admin. Em **Ajustes** mudas o WhatsApp, os dados, o horário e os dias fechados. A senha aparece no terminal e muda a cada arranque.
+http://localhost:3000/admin. Em **Ajustes** pausas as marcações, pões um máximo por dia e mudas o WhatsApp, os dados, o horário e os dias fechados. A senha aparece no terminal e muda a cada arranque.
 Para uma senha fixa: `ADMIN_PASSWORD=atua-senha npm start`
 
 ## Publicar no Render

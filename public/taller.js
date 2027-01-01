@@ -8,6 +8,8 @@ const CONFIG = {
   direccion: '',
   responsable: '',         // nombre o empresa y NIF, para la información de privacidad
   puestos: 2,              // vehículos que se atienden a la vez
+  pausado: false,          // true = la web no acepta citas nuevas
+  maxDia: 0,               // máximo de citas al día, 0 = sin límite
   intervalo: 30,           // minutos entre una hora y la siguiente
   antelacionHoras: 3,      // antelación mínima para pedir cita
   diasVista: 60,           // hasta cuántos días por delante se puede reservar
@@ -58,6 +60,7 @@ const Taller = (() => {
   function huecos(fecha, servicioId, ocupadas) {
     const s = CONFIG.servicios.find(x => x.id === servicioId);
     if (!s || !/^\d{4}-\d\d-\d\d$/.test(fecha) || festivo(fecha) || fecha > sumar(hoy(), CONFIG.diasVista)) return [];
+    if (CONFIG.pausado || (CONFIG.maxDia && ocupadas.filter(o => o.fecha === fecha).length >= CONFIG.maxDia)) return [];
     const limite = madrid(Date.now() + CONFIG.antelacionHoras * 36e5);
     const delDia = ocupadas.filter(o => o.fecha === fecha).map(o => [aMin(o.hora), aMin(o.hora) + o.min]);
     const libres = [];
@@ -100,6 +103,9 @@ const Taller = (() => {
     if (a.whatsapp && !/^\d{10,15}$/.test(a.whatsapp)) return { error: 'Revisa el número de WhatsApp: ponlo con prefijo, por ejemplo 34 600 000 000.' };
     a.puestos = Number(d.puestos);
     if (!Number.isInteger(a.puestos) || a.puestos < 1 || a.puestos > 10) return { error: 'Los puestos tienen que ser entre 1 y 10.' };
+    a.pausado = d.pausado === true;
+    a.maxDia = Number(d.maxDia || 0);
+    if (!Number.isInteger(a.maxDia) || a.maxDia < 0 || a.maxDia > 200) return { error: 'El máximo de citas al día tiene que ser un número entre 0 y 200.' };
     a.horario = {};
     for (let i = 0; i < 7; i++) {
       const t = d.horario?.[i];
