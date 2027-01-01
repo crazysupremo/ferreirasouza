@@ -9,7 +9,9 @@ const ARCHIVO = path.join(DATOS, 'citas.json');
 const ESTADOS = ['pendiente', 'en taller', 'lista', 'cancelada'];
 
 const AJUSTES = path.join(DATOS, 'ajustes.json'); // lo que se cambia en /admin
-let citas = [], ajustes = {};
+// Número opcional en el servidor: no se pierde aunque se borren los ajustes
+const FIJOS = process.env.TALLER_WHATSAPP ? { whatsapp: process.env.TALLER_WHATSAPP.replace(/\D/g, '') } : {};
+let citas = [], ajustes = { ...FIJOS };
 
 /* Base de datos: Turso si están sus dos variables de entorno; si no, archivos en la carpeta data */
 const TURSO = (process.env.TURSO_DATABASE_URL || '').trim().replace(/^libsql:/, 'https:').replace(/\/+$/, '');
@@ -36,6 +38,7 @@ async function cargarDatos() {
     const lee = (f, v) => fs.existsSync(f) ? JSON.parse(fs.readFileSync(f, 'utf8')) : v;
     citas = lee(ARCHIVO, []); ajustes = lee(AJUSTES, {});
   }
+  ajustes = { ...FIJOS, ...ajustes };
   Object.assign(CONFIG, ajustes);
 }
 function escribe(f, v) { fs.mkdirSync(DATOS, { recursive: true }); fs.writeFileSync(f + '.tmp', JSON.stringify(v, null, 2)); fs.renameSync(f + '.tmp', f); }

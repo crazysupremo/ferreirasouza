@@ -93,6 +93,40 @@ const Taller = (() => {
     if (c.acepta !== true) e.acepta = 'Necesitamos tu permiso para gestionar la cita.';
     return e;
   }
+  /* Entiende horarios escritos en español o portugués:
+     "lunes a viernes de 8 a 13 y de 15 a 18, sábado de 9 a 13, domingo cerrado"
+     Devuelve {dias: {1: [['08:00','13:00'], ...]}} o {error} */
+  function leerHorario(texto) {
+    const D = { dom: 0, lun: 1, seg: 1, mar: 2, ter: 2, mie: 3, qua: 3, jue: 4, qui: 4, vie: 5, sex: 5, sab: 6 }, orden = [1, 2, 3, 4, 5, 6, 0];
+    const t = String(texto).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+      .replace(/todos (los|os) dias|toda (la|a) semana/g, 'lunes a domingo').replace(/fin(es)? de semana|fi(m|ns) de semana/g, 'sabado domingo').replace(/entre semana|dias uteis|dias laborables/g, 'lunes a viernes').replace(/-feiras?/g, '');
+    const fichas = [...t.matchAll(/\b(dom|lun|seg|mar|ter|mie|qua|jue|qui|vie|sex|sab)[a-z]*|(\d{1,2})(?:[:.h](\d{2}))?|\b(cerrad|fechad)[a-z]*|\b(a|al|ate|hasta)\b|[-–]/g)];
+    const dias = {}; let sel = [], horas = [], cerrado = false, rango = false, ultimo = '';
+    const cierra = () => {
+      if (!horas.length && !cerrado) return 'Falta la hora: escribe, por ejemplo, «de 8 a 13».';
+      if (!sel.length) return 'Falta el día: escribe, por ejemplo, «lunes a viernes».';
+      if (horas.length % 2) return 'Falta la hora de inicio o de fin de un turno.';
+      if (horas.length > 4) return 'Como máximo dos turnos por día.';
+      const turnos = [], de24 = horas.some(m => m >= 780); let antes = -1; // «de 9 a 1» = 13:00, salvo si ya se usan horas de 24
+      for (let i = 0; i < horas.length; i++) { let m = horas[i]; if (!de24 && m <= antes && m + 720 > antes) m += 720; if (m <= antes || m >= 1440) return 'Revisa las horas: cada una debe ir después de la anterior.'; antes = m; i % 2 ? turnos.at(-1).push(aHora(m)) : turnos.push([aHora(m)]); }
+      for (const d of sel) dias[d] = turnos.map(x => [...x]);
+      sel = []; horas = []; cerrado = false;
+    };
+    for (const f of fichas) {
+      if (f[1]) {
+        if (horas.length || cerrado) { const e = cierra(); if (e) return { error: e }; }
+        const d = D[f[1]];
+        if (rango && ultimo === 'dia') { let i = orden.indexOf(sel.at(-1)); while (orden[i] !== d) { i = (i + 1) % 7; sel.push(orden[i]); } } else sel.push(d);
+        ultimo = 'dia'; rango = false;
+      } else if (f[2]) {
+        const m = +f[2] * 60 + +(f[3] || 0); if (+f[2] > 23 || +(f[3] || 0) > 59) return { error: `No entiendo la hora «${f[0]}».` };
+        horas.push(m); ultimo = 'hora'; rango = false;
+      } else if (f[4]) { cerrado = true; ultimo = 'cerrado'; } else rango = true;
+    }
+    const e = cierra(); return e ? { error: e } : { dias };
+  }
+  // Citas pendientes que quedarían fuera de un horario
+  const fueraDe = (citas, horario, cerrados) => citas.filter(c => c.estado === 'pendiente' && c.fecha >= hoy() && (cerrados.includes(c.fecha) || !horario[diaSemana(c.fecha)].some(([a, b]) => aMin(c.hora) >= aMin(a) && aMin(c.hora) + c.min <= aMin(b))));
   // Revisa lo que se guarda desde la página de admin. Devuelve {error} o {ajustes}
   function revisarAjustes(d) {
     const a = {}, hora = h => /^([01]\d|2[0-3]):[0-5]\d$/.test(h);
@@ -106,6 +140,12 @@ const Taller = (() => {
     a.pausado = d.pausado === true;
     a.maxDia = Number(d.maxDia || 0);
     if (!Number.isInteger(a.maxDia) || a.maxDia < 0 || a.maxDia > 200) return { error: 'El máximo de citas al día tiene que ser un número entre 0 y 200.' };
+    a.intervalo = Number(d.intervalo ?? CONFIG.intervalo);
+    if (![15, 30, 60].includes(a.intervalo)) return { error: 'Elige cada cuánto se ofrece una hora.' };
+    a.antelacionHoras = Number(d.antelacionHoras ?? CONFIG.antelacionHoras);
+    if (!Number.isInteger(a.antelacionHoras) || a.antelacionHoras < 0 || a.antelacionHoras > 168) return { error: 'La antelación tiene que ser entre 0 y 168 horas.' };
+    a.diasVista = Number(d.diasVista ?? CONFIG.diasVista);
+    if (!Number.isInteger(a.diasVista) || a.diasVista < 1 || a.diasVista > 365) return { error: 'Los días de reserva tienen que ser entre 1 y 365.' };
     a.horario = {};
     for (let i = 0; i < 7; i++) {
       const t = d.horario?.[i];
@@ -121,6 +161,6 @@ const Taller = (() => {
   }
   const codigo = () => Array.from(crypto.getRandomValues(new Uint8Array(8)), b => 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'[b % 31]).join('');
   const fechaLarga = f => new Intl.DateTimeFormat('es-ES', { timeZone: 'UTC', weekday: 'long', day: 'numeric', month: 'long' }).format(new Date(f + 'T00:00Z'));
-  return { aMin, aHora, sumar, diaSemana, hoy, festivo, huecos, limpiaMatricula, matriculaActual, pintaMatricula, validar, revisarAjustes, codigo, fechaLarga };
+  return { aMin, aHora, sumar, diaSemana, hoy, festivo, huecos, limpiaMatricula, matriculaActual, pintaMatricula, validar, revisarAjustes, leerHorario, fueraDe, codigo, fechaLarga };
 })();
 if (typeof module !== 'undefined') module.exports = { CONFIG, Taller };
