@@ -29,6 +29,9 @@ O admin escolhe os seus em **Ajustes > Tu usuario y tu clave**. Com o Turso fica
 ## App do admin no Android
 Abre `/admin` no Chrome do telemóvel e toca em **Instalar la app**. Atualiza-se sozinha com o site. Precisa de internet.
 
+## Chat
+O cliente escreve em **Chat** no site; tu respondes em **Mensajes** no admin. Morada, horário e telefone são respondidos automaticamente com o que está em Ajustes. As palavras reconhecidas estão em `PREGUNTAS`, em `public/taller.js`.
+
 ## Registo de erros
 No admin, **Registro de errores** mostra o que falhou (servidor, base de dados, ecrã do cliente e marcações recusadas) e uma verificação do que pode impedir marcações. Não guarda dados de clientes.
 

@@ -229,8 +229,25 @@ const Taller = (() => {
     return t ? Math.min(100, Math.round(citas.filter(c => c.fecha === fecha && c.estado !== 'cancelada').reduce((n, c) => n + c.min, 0) / (t * CONFIG.puestos) * 100)) : null;
   }
   const COLORES = ['Blanco', 'Gris', 'Negro', 'Rojo', 'Azul', 'Verde', 'Otro'];
+  /* Chat: respuestas inmediatas. Solo dicen lo que está puesto en Ajustes y Disponibilidad */
+  const TIPOS = ['Información', 'Reclamación', 'Otra cosa'];
+  function horarioTexto() {
+    const D = ['dom', 'lun', 'mar', 'mié', 'jue', 'vie', 'sáb'], g = [];
+    for (const d of [1, 2, 3, 4, 5, 6, 0]) { const h = CONFIG.horario[d].map(t => t.join('–')).join(' y '), u = g.at(-1); if (h) u && u.h === h && u.b === d - 1 ? u.b = d : g.push({ a: d, b: d, h }); }
+    return g.map(x => D[x.a] + (x.a === x.b ? '' : ' a ' + D[x.b]) + ' ' + x.h).join(', ');
+  }
+  const RESPUESTAS = {
+    direccion: () => CONFIG.direccion ? `Estamos en ${CONFIG.direccion}.` : 'Todavía no tenemos la dirección puesta aquí. Escríbenos y te la damos.',
+    horario: () => `Nuestro horario: ${horarioTexto()}. Los festivos nacionales cerramos.`,
+    telefono: () => CONFIG.telefono ? `Nuestro teléfono es ${CONFIG.telefono}.` : 'Todavía no tenemos el teléfono puesto aquí. Escríbenos por este chat.'
+  };
+  const PREGUNTAS = [['direccion', /direccion|donde (esta|queda|os|se)|ubicacion|como llego|endereco|onde (fica|esta|e a)|morada|localizacao/], ['horario', /horario|a que hora|que horas|abris|abrem|abierto|aberto|cerrais|fecham/], ['telefono', /telefono|telefone|numero (de|para)|llamar|ligar para/]];
+  function respuestaAuto(texto) {
+    const t = String(texto || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+    return PREGUNTAS.filter(([, re]) => re.test(t)).map(([k]) => RESPUESTAS[k]()).join(' ');
+  }
   const codigo = () => Array.from(crypto.getRandomValues(new Uint8Array(8)), b => 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'[b % 31]).join('');
   const fechaLarga = f => new Intl.DateTimeFormat('es-ES', { timeZone: 'UTC', weekday: 'long', day: 'numeric', month: 'long' }).format(new Date(f + 'T00:00Z'));
-  return { numeroWa, COLORES, ahora: madrid, diagnosticar, propuestas, anioMatricula, carga, aMin, aHora, sumar, diaSemana, hoy, festivo, huecos, limpiaMatricula, matriculaActual, pintaMatricula, validar, revisarAjustes, leerHorario, fueraDe, codigo, fechaLarga };
+  return { TIPOS, RESPUESTAS, respuestaAuto, numeroWa, COLORES, ahora: madrid, diagnosticar, propuestas, anioMatricula, carga, aMin, aHora, sumar, diaSemana, hoy, festivo, huecos, limpiaMatricula, matriculaActual, pintaMatricula, validar, revisarAjustes, leerHorario, fueraDe, codigo, fechaLarga };
 })();
 if (typeof module !== 'undefined') module.exports = { CONFIG, Taller };

@@ -81,6 +81,23 @@ async function guardarRegistro() {
 process.on('uncaughtException', e => anotar('Servidor', 'Fallo general', e.stack));
 process.on('unhandledRejection', e => anotar('Servidor', 'Fallo general', e?.stack || e));
 
+/* Chat con los clientes. Cada conversación tiene un identificador secreto que solo conocen el cliente y el taller */
+const ARCHIVO_CHATS = path.join(DATOS, 'chats.json');
+let tablaChats = false;
+async function chatsSql(...o) {
+  if (!tablaChats) { await sql(['CREATE TABLE IF NOT EXISTS chats (id TEXT PRIMARY KEY, datos TEXT NOT NULL)']); tablaChats = true; }
+  return (await sql(o))[0].map(f => JSON.parse(f[0]));
+}
+const chatsArchivo = () => { try { return JSON.parse(fs.readFileSync(ARCHIVO_CHATS, 'utf8')); } catch { return []; } };
+const leerChats = async id => TURSO ? (id ? chatsSql('SELECT datos FROM chats WHERE id = ?', id) : chatsSql('SELECT datos FROM chats')) : chatsArchivo().filter(c => !id || c.id === id);
+async function guardarChat(c) {
+  if (TURSO) return chatsSql('INSERT OR REPLACE INTO chats (id, datos) VALUES (?, ?)', c.id, JSON.stringify(c));
+  escribe(ARCHIVO_CHATS, [...chatsArchivo().filter(x => x.id !== c.id), c]);
+}
+const borrarChat = async id => TURSO ? chatsSql('DELETE FROM chats WHERE id = ?', id) : escribe(ARCHIVO_CHATS, chatsArchivo().filter(x => x.id !== id));
+const ponMensaje = (c, de, texto) => { c.mensajes.push({ de, texto, cuando: new Date().toISOString() }); c.mensajes = c.mensajes.slice(-200); };
+const esId = v => /^[a-f0-9]{32}$/.test(v);
+
 // Las peticiones pasan de una en una: así dos personas no pueden quedarse la misma hora
 let cola = Promise.resolve();
 const enOrden = f => { const r = cola.then(f); cola = r.catch(() => {}); return r; };
@@ -198,6 +215,39 @@ http.createServer(async (req, res) => {
       if (!demasiados(req, 'error', 20)) anotar('Pantalla del cliente', cuerpo.donde, cuerpo.mensaje);
       return json(200, {});
     }
+    if (req.method === 'POST' && ruta === '/api/chat') {
+      if (demasiados(req, 'chat', 40)) return json(429, { error: 'Demasiados mensajes seguidos. Espera unos minutos.' });
+      const t = (v, n) => String(v || '').trim().slice(0, n), texto = t(cuerpo.texto, 1000);
+      if (!texto) return json(400, { error: 'Escribe un mensaje.' });
+      let c = esId(cuerpo.id) ? (await leerChats(cuerpo.id))[0] : null;
+      if (cuerpo.id && !c) return json(404, { error: 'Esta conversación ya no existe. Empieza una nueva.' });
+      if (!c) {
+        if (demasiados(req, 'chatnuevo', 5)) return json(429, { error: 'Has abierto varias conversaciones. Espera 10 minutos.' });
+        if (t(cuerpo.nombre, 80).length < 2) return json(400, { error: 'Escribe tu nombre para saber con quién hablamos.' });
+        c = { id: crypto.randomBytes(16).toString('hex'), nombre: t(cuerpo.nombre, 80), telefono: t(cuerpo.telefono, 25), tipo: Taller.TIPOS.includes(cuerpo.tipo) ? cuerpo.tipo : 'Otra cosa', mensajes: [], creado: new Date().toISOString() };
+      }
+      ponMensaje(c, 'cliente', texto);
+      const auto = c.tipo === 'Reclamación' ? '' : Taller.respuestaAuto(texto);
+      if (auto) ponMensaje(c, 'auto', auto);
+      c.pendiente = true; c.cerrado = false;
+      await guardarChat(c);
+      return json(200, { id: c.id, tipo: c.tipo, mensajes: c.mensajes });
+    }
+    if (req.method === 'POST' && ruta === '/api/chat/leer') {
+      const c = esId(cuerpo.id) && (await leerChats(cuerpo.id))[0];
+      return c ? json(200, { id: c.id, tipo: c.tipo, mensajes: c.mensajes }) : json(404, { error: 'Esta conversación ya no existe.' });
+    }
+    if (req.method === 'GET' && ruta === '/api/admin/chats') return json(200, await leerChats());
+    if (req.method === 'POST' && ruta === '/api/admin/chat') {
+      const c = esId(cuerpo.id) && (await leerChats(cuerpo.id))[0];
+      if (!c) return json(404, { error: 'Esta conversación ya no existe.' });
+      if (cuerpo.borrar === true) { await borrarChat(c.id); return json(200, { borrado: true }); }
+      const texto = String(cuerpo.texto || '').trim().slice(0, 1000);
+      if (texto) { ponMensaje(c, 'taller', texto); c.pendiente = false; }
+      if (typeof cuerpo.cerrado === 'boolean') { c.cerrado = cuerpo.cerrado; if (c.cerrado) c.pendiente = false; }
+      await guardarChat(c);
+      return json(200, c);
+    }
     if (req.method === 'GET' && ruta === '/api/ocupadas') return json(200, ocupadas());
     if (req.method === 'GET' && ruta === '/api/admin/citas') return json(200, citas);
 
@@ -251,6 +301,7 @@ http.createServer(async (req, res) => {
     if (ruta === '/api/entrar' || ruta === '/api/salir' || ruta.startsWith('/api/admin/')) await leerClave();
     const libre = ['/api/entrar', '/api/salir', '/api/error', '/api/admin/registro', '/api/admin/clave'].includes(ruta) || (ruta.startsWith('/api/admin/') && !esAdmin(req));
     if (ruta === '/taller.js') { await enOrden(cargarDatos).catch(() => {}); await atender(); }
+    else if (ruta === '/api/chat/leer' || ruta.startsWith('/api/admin/chat')) await (libre ? atender(cuerpo) : enOrden(() => atender(cuerpo)));
     else if (ruta.startsWith('/api/') && !libre) await enOrden(async () => { await cargarDatos(); await atender(cuerpo); });
     else await atender(cuerpo);
   } catch (e) {
