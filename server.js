@@ -119,7 +119,7 @@ http.createServer(async (req, res) => {
         problema: txt(d.problema, 1000), nombre: txt(d.nombre, 80), telefono: txt(d.telefono, 25), email: txt(d.email, 120), creada: new Date().toISOString()
       };
       citas.push(cita); await guardarCita(cita);
-      return json(201, cita);
+      return json(201, { ...cita, whatsapp: CONFIG.whatsapp }); // el número actual, aunque la página se abriera antes
     }
     if (req.method === 'POST' && (ruta === '/api/consultar' || ruta === '/api/cancelar')) {
       if (demasiados(req, 'codigo', 20)) return json(429, { error: 'Demasiados intentos. Espera 10 minutos.' });

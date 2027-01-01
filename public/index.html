@@ -218,9 +218,13 @@ $('f').onsubmit = async ev => {
   if (st.paso < 3) { if (st.paso === 2) { delete e.acepta; delete e.servicio; delete e.hora; if (!marcar(e)) return; } return ir(st.paso + 1); }
   if (!marcar(e)) return;
   $('seguir').disabled = true;
-  const w = numWa() && !demo ? open('', '_blank') : null; // se abre ya: después de esperar, el navegador lo bloquearía
-  try { const c = await api('citas', datos()); hecho(c); if (w) w.location.href = enlaceWa(c); }
-  catch (x) { w?.close(); if (x.pausado) { C.pausado = true; return pintar(); } try { ocupadas = await api('ocupadas'); } catch {} if (x.estado === 409) ir(1); $('err-g').textContent = x.error || 'No hay conexión con el taller. Inténtalo otra vez.'; if (x.estado !== 409) $('seguir').disabled = false; }
+  try { const c = await api('citas', datos()); 
+    if (c.whatsapp) C.whatsapp = c.whatsapp;
+    hecho(c);
+    // Con número en Ajustes se pasa directo a WhatsApp, en la misma pestaña para que no lo bloquee el navegador
+    if (numWa() && !demo) { try { sessionStorage.cita = JSON.stringify(c); } catch {} location.href = enlaceWa(c); }
+  }
+  catch (x) { if (x.pausado) { C.pausado = true; return pintar(); } try { ocupadas = await api('ocupadas'); } catch {} if (x.estado === 409) ir(1); $('err-g').textContent = x.error || 'No hay conexión con el taller. Inténtalo otra vez.'; if (x.estado !== 409) $('seguir').disabled = false; }
 };
 /* Mensaje de WhatsApp con la cita. Sin número en Ajustes, WhatsApp pide elegir el contacto. */
 const numWa = () => String(C.whatsapp || '').replace(/\D/g, '').replace(/^00/, '');
@@ -239,7 +243,7 @@ function hecho(c) {
     const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([t], { type: 'text/calendar' })); a.download = 'cita-taller.ics'; a.click();
   };
 }
-async function reiniciar() { $('f').reset(); Object.assign(st, { paso: 0, servicio: '', fecha: '', hora: '', mes: '' }); $('hecho').hidden = true; pintar(); try { ocupadas = await api('ocupadas'); } catch {} }
+async function reiniciar() { try { sessionStorage.removeItem('cita'); } catch {} $('f').reset(); Object.assign(st, { paso: 0, servicio: '', fecha: '', hora: '', mes: '' }); $('hecho').hidden = true; pintar(); try { ocupadas = await api('ocupadas'); } catch {} }
 
 /* ---------- Mi cita ---------- */
 async function buscar(ruta) {
@@ -278,7 +282,7 @@ function agenda() {
     const t = `grid-template-columns:repeat(${C.puestos},minmax(0,1fr))`;
     cuerpo = `<div class="ag-c" style="${t}">${cols.map((_, i) => `<b>Puesto ${i + 1}</b>`).join('')}</div><div class="ag-b" style="${t};height:${(z - a) * px}px">${g}${cols.map(k => `<div class="col">${k.map(c => `<button class="ci e${ESTADOS.indexOf(c.estado)}" data-cod="${c.codigo}" style="top:${(T.aMin(c.hora) - a) * px + 2}px;height:${c.min * px - 4}px"><b>${c.hora}</b><span>${esc(nomServ(c.servicio))}</span>${c.min >= 60 ? `<br><span>${esc(T.pintaMatricula(c.matricula))}, ${esc(c.modelo)}</span>` : ''}</button>`).join('')}</div>`).join('')}</div>`;
   }
-  $('cont').innerHTML = `<div class="cab"><h1 class="may">${T.fechaLarga(dia)}</h1><div class="nav2"><button class="fl" data-d="-1" aria-label="Día anterior">‹</button><button class="gh" data-d="0">Hoy</button><button class="fl" data-d="1" aria-label="Día siguiente">›</button><button class="gh" id="pau">${C.pausado ? 'Reanudar citas' : 'Pausar citas'}</button></div></div>${C.pausado ? '<p class="avi">Las citas nuevas están en pausa. Las que ya existen no cambian.</p>' : lleno(l.length)}<p class="err" id="pau-e" role="alert"></p><div class="cifras"><div><b>${l.length}${C.maxDia ? `<small> de ${C.maxDia}</small>` : ''}</b>citas</div><div><b>${n('pendiente')}</b>por llegar</div><div><b>${n('en taller')}</b>en el taller</div><div><b>${n('lista')}</b>listas</div></div><section class="ag">${cuerpo}</section>`;
+  $('cont').innerHTML = `<div class="cab"><h1 class="may">${T.fechaLarga(dia)}</h1><div class="nav2"><button class="fl" data-d="-1" aria-label="Día anterior">‹</button><button class="gh" data-d="0">Hoy</button><button class="fl" data-d="1" aria-label="Día siguiente">›</button><button class="gh" id="pau">${C.pausado ? 'Reanudar citas' : 'Pausar citas'}</button></div></div>${numWa() ? '' : '<p class="avi">Falta el número de WhatsApp: ponlo en Ajustes para recibir las citas.</p>'}${C.pausado ? '<p class="avi">Las citas nuevas están en pausa. Las que ya existen no cambian.</p>' : lleno(l.length)}<p class="err" id="pau-e" role="alert"></p><div class="cifras"><div><b>${l.length}${C.maxDia ? `<small> de ${C.maxDia}</small>` : ''}</b>citas</div><div><b>${n('pendiente')}</b>por llegar</div><div><b>${n('en taller')}</b>en el taller</div><div><b>${n('lista')}</b>listas</div></div><section class="ag">${cuerpo}</section>`;
 }
 function filas() {
   const t = q.trim().toLowerCase(), m = t.replace(/[\s-]/g, '');
@@ -345,7 +349,9 @@ async function inicio(g) {
     demo = location.protocol === 'file:' || self.origin === 'null' || !!self.claude || /claude/.test(location.hostname); ocupadas = [];
     if (demo) { sembrar(); ocupadas = apiDemo('ocupadas'); $('l-cl').hidden = true; } else $('err-g').textContent = 'No podemos cargar la agenda. Recarga la página.';
   }
-  $('demo').hidden = !demo; pintar(); ruta(); if (enAdmin() && !demo) cargar();
+  $('demo').hidden = !demo; pintar(); ruta();
+  // Al volver atrás desde WhatsApp se recupera la pantalla con el código
+  try { if (sessionStorage.cita && performance.getEntriesByType('navigation')[0]?.type === 'back_forward') hecho(JSON.parse(sessionStorage.cita)); } catch {} if (enAdmin() && !demo) cargar();
 }
 const hot = self.claude?.hot; hot?.snapshot?.(() => ({ st, v: Object.fromEntries(CAMPOS.map(i => [i, $(i).value])) }));
 // En pantallas estrechas se ve solo el coche, sin el letrero
