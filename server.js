@@ -90,7 +90,7 @@ const intentos = new Map();
 setInterval(() => intentos.clear(), 10 * 60e3).unref();
 const ip = req => String(req.headers['x-forwarded-for'] || req.socket.remoteAddress).split(',')[0].trim();
 function demasiados(req, tipo, max) {
-  const k = tipo + ip(req), n = (intentos.get(k) || 0) + 1;
+  const k = tipo + (req ? ip(req) : ''), n = (intentos.get(k) || 0) + 1;
   intentos.set(k, n);
   return n > max;
 }
@@ -98,7 +98,26 @@ function demasiados(req, tipo, max) {
 const hash = s => crypto.createHash('sha256').update(s).digest();
 // La sesión va firmada con la clave del taller: aguanta los reinicios si ADMIN_PASSWORD es fija, y cambiar la clave cierra todas
 const FIRMA = crypto.scryptSync(CLAVE, 'sesion-taller', 32), cerradas = new Set();
-const firma = t => crypto.createHmac('sha256', FIRMA).update(t).digest('hex');
+/* Clave elegida por el admin en Ajustes. Se guarda cifrada (scrypt). La del servidor sigue sirviendo para recuperar el acceso */
+const ARCHIVO_CLAVE = path.join(DATOS, 'clave.json');
+let propia = null, claveLeida = false;
+async function leerClave() {
+  if (claveLeida) return;
+  if (TURSO) { const f = (await sql(['CREATE TABLE IF NOT EXISTS ajustes (id TEXT PRIMARY KEY, datos TEXT NOT NULL)'], ["SELECT datos FROM ajustes WHERE id = 'clave'"]))[1][0]; propia = f ? JSON.parse(f[0]) : null; }
+  else if (fs.existsSync(ARCHIVO_CLAVE)) propia = JSON.parse(fs.readFileSync(ARCHIVO_CLAVE, 'utf8'));
+  claveLeida = true;
+}
+async function cambiarClave(nueva) {
+  const sal = crypto.randomBytes(16).toString('hex');
+  const p = { sal, hash: crypto.scryptSync(nueva, sal, 32).toString('hex'), secreto: crypto.randomBytes(32).toString('hex') };
+  TURSO ? await sql(["INSERT OR REPLACE INTO ajustes (id, datos) VALUES ('clave', ?)", JSON.stringify(p)]) : escribe(ARCHIVO_CLAVE, p);
+  propia = p;
+}
+const claveBuena = v => {
+  const c = String(v || '').slice(0, 200);
+  return crypto.timingSafeEqual(hash(c), hash(CLAVE)) || !!propia && crypto.timingSafeEqual(crypto.scryptSync(c, propia.sal, 32), Buffer.from(propia.hash, 'hex'));
+};
+const firma = t => crypto.createHmac('sha256', propia ? Buffer.from(propia.secreto, 'hex') : FIRMA).update(t).digest('hex');
 const nuevaSesion = horas => { const t = `${Date.now() + horas * 36e5}.${crypto.randomBytes(12).toString('hex')}`; return `${t}.${firma(t)}`; };
 const token = req => (/(?:^|;\s*)sesion=(\d{13}\.[a-f0-9]{24}\.[a-f0-9]{64})/.exec(req.headers.cookie || '') || [])[1];
 const esAdmin = req => {
@@ -136,13 +155,12 @@ http.createServer(async (req, res) => {
   // Abrir a mano la dirección de un archivo de código o de datos lleva a la portada
   if (req.headers['sec-fetch-dest'] === 'document' && (ruta === '/taller.js' || ruta.startsWith('/api/'))) { res.writeHead(302, { location: '/' }); return res.end(); }
   const atender = async cuerpo => {
+    const darSesion = horas => res.setHeader('set-cookie', `sesion=${nuevaSesion(horas)}; Path=/; HttpOnly; SameSite=Strict; Max-Age=${horas * 3600}${req.headers['x-forwarded-proto'] === 'https' ? '; Secure' : ''}`);
     if (req.method === 'POST' && ruta === '/api/entrar') {
-      if (demasiados(req, 'clave', 10)) return json(429, { error: 'Demasiados intentos. Espera 10 minutos.' });
-      const { clave } = cuerpo;
-      if (!crypto.timingSafeEqual(hash(String(clave || '')), hash(CLAVE))) return json(401, { error: 'La clave no es correcta.' });
-      const horas = cuerpo.recordar === true ? 720 : 12, t = nuevaSesion(horas); // 30 días en el móvil del taller
-      const seguro = req.headers['x-forwarded-proto'] === 'https' ? '; Secure' : '';
-      res.setHeader('set-cookie', `sesion=${t}; Path=/; HttpOnly; SameSite=Strict; Max-Age=${horas * 3600}${seguro}`);
+      if (demasiados(req, 'clave', 10) || demasiados(null, 'claves', 100)) return json(429, { error: 'Demasiados intentos. Espera 10 minutos.' });
+      if (!claveBuena(cuerpo.clave)) return json(401, { error: 'La clave no es correcta.' });
+      const horas = cuerpo.recordar === true ? 720 : 12; // 30 días en el móvil del taller
+      darSesion(horas);
       return json(200, { ok: true });
     }
     if (req.method === 'POST' && ruta === '/api/salir') {
@@ -151,6 +169,15 @@ http.createServer(async (req, res) => {
       return json(200, { ok: true });
     }
     if (ruta.startsWith('/api/admin/') && !esAdmin(req)) return json(401, { error: 'Entra con la clave del taller.' });
+    if (req.method === 'POST' && ruta === '/api/admin/clave') {
+      if (demasiados(req, 'clave', 10)) return json(429, { error: 'Demasiados intentos. Espera 10 minutos.' });
+      if (!claveBuena(cuerpo.actual)) return json(400, { error: 'La clave actual no es correcta.' });
+      const n = String(cuerpo.nueva || '');
+      if (n.length < 6 || n.length > 100) return json(400, { error: 'La clave nueva necesita al menos 6 letras o números.' });
+      const larga = Number(token(req).split('.')[0]) - Date.now() > 12 * 36e5;
+      await cambiarClave(n); darSesion(larga ? 720 : 12); // cierra las demás sesiones y mantiene esta
+      return json(200, { ok: true, dura: !!TURSO });
+    }
     if (req.method === 'GET' && APP[ruta]) {
       res.writeHead(200, { 'content-type': APP[ruta], 'cache-control': ruta.endsWith('.png') ? 'public, max-age=86400' : 'no-cache' });
       return res.end(fs.readFileSync(path.join(__dirname, 'public', 'app', path.basename(ruta))));
@@ -162,7 +189,7 @@ http.createServer(async (req, res) => {
       if (ruta === '/admin') return res.end(texto.replace('</title>', '</title><link rel="manifest" href="/app/manifest.webmanifest"><link rel="apple-touch-icon" href="/app/icono-192.png"><meta name="theme-color" content="#1b1852"><meta name="robots" content="noindex">'));
       return res.end(ruta === '/taller.js' ? `${texto}\nObject.assign(CONFIG, ${JSON.stringify(ajustes)});\n` : texto);
     }
-    if (req.method === 'GET' && ruta === '/api/admin/registro') { await leerRegistro(); return json(200, { errores, base: TURSO ? 'turso' : 'archivo', claveFija: !!process.env.ADMIN_PASSWORD }); }
+    if (req.method === 'GET' && ruta === '/api/admin/registro') { await leerRegistro(); return json(200, { errores, base: TURSO ? 'turso' : 'archivo', claveFija: !!process.env.ADMIN_PASSWORD || !!(propia && TURSO) }); }
     if (req.method === 'POST' && ruta === '/api/admin/registro') { leido = true; errores = []; await guardarRegistro(); return json(200, { errores }); }
     if (req.method === 'POST' && ruta === '/api/error') {
       if (!demasiados(req, 'error', 20)) anotar('Pantalla del cliente', cuerpo.donde, cuerpo.mensaje);
@@ -218,7 +245,8 @@ http.createServer(async (req, res) => {
   };
   try {
     const cuerpo = req.method === 'POST' ? await leer(req) : null;
-    const libre = ['/api/entrar', '/api/salir', '/api/error', '/api/admin/registro'].includes(ruta) || (ruta.startsWith('/api/admin/') && !esAdmin(req));
+    if (ruta === '/api/entrar' || ruta === '/api/salir' || ruta.startsWith('/api/admin/')) await leerClave();
+    const libre = ['/api/entrar', '/api/salir', '/api/error', '/api/admin/registro', '/api/admin/clave'].includes(ruta) || (ruta.startsWith('/api/admin/') && !esAdmin(req));
     if (ruta === '/taller.js') { await enOrden(cargarDatos).catch(() => {}); await atender(); }
     else if (ruta.startsWith('/api/') && !libre) await enOrden(async () => { await cargarDatos(); await atender(cuerpo); });
     else await atender(cuerpo);

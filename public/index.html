@@ -61,8 +61,8 @@ label{font-weight:600;font-size:15px}input:not([type=checkbox],[type=radio]),tex
 <section id="v-reservar" class="caja"><nav class="barra" id="barra" aria-label="Pasos"></nav>
 <div id="pausa" hidden><h1>Ahora no aceptamos citas nuevas</h1><p>Vuelve a intentarlo más adelante. Si ya tienes cita, sigue en pie.</p><p id="pausa-t" style="margin-bottom:24px"></p><a class="go" href="#micita" style="display:flex;align-items:center;justify-content:center;text-decoration:none">Consultar mi cita</a></div>
 <form id="f" novalidate>
-<div data-paso="0"><h1>¿Qué le pasa a tu vehículo?</h1><p>Cuéntalo con tus palabras o elige un servicio.</p>
-<div class="cuenta"><label for="problema">Describe el problema (opcional)</label><textarea id="problema" rows="1" maxlength="1000" placeholder="Por ejemplo: hace un ruido al frenar"></textarea><div id="pista" role="status" hidden></div></div><div class="urg" id="urg" role="alert" hidden></div>
+<div data-paso="0"><h1>¿Qué le pasa a tu vehículo?</h1><p>Cuéntalo con tus palabras y elige un servicio.</p>
+<div class="cuenta"><label for="problema">Describe el problema</label><textarea id="problema" required rows="2" maxlength="1000" placeholder="Por ejemplo: hace un ruido al frenar"></textarea><span class="err" data-e="problema"></span><div id="pista" role="status" hidden></div></div><div class="urg" id="urg" role="alert" hidden></div>
 <div class="serv" id="serv"></div></div>
 <div data-paso="1" hidden><h1>¿Cuándo lo traes?</h1><p id="p-dur"></p><div class="prop" id="prop"></div><div class="mes"><h2 id="mes-t" aria-live="polite"></h2><div><button type="button" class="fl" id="ant" aria-label="Mes anterior">‹</button><button type="button" class="fl" id="sig" aria-label="Mes siguiente">›</button></div></div><div class="cal" id="cal"></div><p class="soft ley"><i></i>Quedan pocas horas. Los días en gris no están disponibles.</p><h3 id="dia-t" class="may" style="margin:20px 0 8px"></h3><div id="horas"></div></div>
 <div data-paso="2" hidden><h1>Tu vehículo y tus datos</h1><p>Te llamaremos solo por esta reparación.</p><div class="hola" id="hola" hidden><span></span><button type="button" id="olvida">Borrar mis datos</button></div><div class="datos">
@@ -203,7 +203,7 @@ function apiDemo(ruta, d) {
   if (ruta === 'admin/citas') return dd;
   if (ruta === 'admin/registro') return d ? { errores: [] } : { base: 'archivo', claveFija: false, errores: [{ tipo: 'Cita rechazada', donde: 'Hora no disponible', mensaje: 'frenos, 04/01/2027 a las 19:30 (ejemplo)', cuando: new Date(Date.now() - 36e5).toISOString(), veces: 2 }] };
   if (ruta === 'admin/ajustes') { const r = T.revisarAjustes(d); if (r.error) throw r; return r.ajustes; }
-  if (ruta === 'entrar' || ruta === 'salir') return {};
+  if (ruta === 'entrar' || ruta === 'salir' || ruta === 'admin/clave') return {};
   if (ruta === 'admin/estado') { const c = dd.find(x => x.codigo === d.codigo); c.estado = d.estado; return c; }
   if (ruta === 'citas') { const c = { ...d, codigo: T.codigo(), estado: 'pendiente', min: serv(d.servicio).min, matricula: T.limpiaMatricula(d.matricula) }; dd.push(c); return c; }
   const c = dd.find(x => x.codigo === d.codigo.trim().toUpperCase() && x.matricula === T.limpiaMatricula(d.matricula));
@@ -258,7 +258,7 @@ function pintar() {
   $('serv').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b.dataset.s === st.servicio));
   $('atras').hidden = !st.paso; $('seguir').textContent = st.paso === 3 ? 'Confirmar cita' : 'Continuar';
   if (st.paso === 1) calendario();
-  $('seguir').disabled = !st.paso && !st.servicio || st.paso === 1 && !st.hora;
+  $('seguir').disabled = st.paso === 1 && !st.hora;
   if (st.paso === 3) $('rev').innerHTML = [['Servicio', nomServ(st.servicio), 0], ['Día y hora', `${may(cuando(st.fecha))}, ${st.hora}`, 1], ['Vehículo', `${T.pintaMatricula(T.limpiaMatricula($('matricula').value))}, ${$('modelo').value}${st.color && st.color !== 'Otro' ? ', ' + st.color.toLowerCase() : ''}`, 2], ...($('problema').value.trim() ? [['Qué le pasa', $('problema').value.trim(), 0]] : []), ['Contacto', `${$('nombre').value}, ${$('telefono').value}`, 2]].map(([a, b, i]) => `<div><dt>${a}</dt><dd>${esc(b)}</dd><button type="button" data-i="${i}" aria-label="Cambiar ${a.toLowerCase()}">Cambiar</button></div>`).join('');
   // Resumen junto al botón, sobre todo para el móvil
   $('resu').innerHTML = st.servicio && st.paso < 3 ? `<b>${esc(nomServ(st.servicio))}</b>${st.hora ? `${may(corta(st.fecha))}, ${st.hora}` : may(unos(serv(st.servicio).min))}` : '';
@@ -302,8 +302,8 @@ async function refrescar(p) {
   if (p === 3 && !libres(st.fecha).includes(st.hora)) { st.hora = ''; ir(1); $('err-g').textContent = 'Esa hora se acaba de ocupar. Elige otra.'; } else if (p === 1) pintar();
 }
 
-$('serv').onclick = e => { const b = e.target.closest('button'); if (b) { st.servicio = b.dataset.s; st.manual = true; entender(); } };
-let pausaTexto; $('problema').oninput = () => { clearTimeout(pausaTexto); pausaTexto = setTimeout(entender, 250); };
+$('serv').onclick = e => { const b = e.target.closest('button'); if (b) { st.servicio = b.dataset.s; st.manual = true; $('err-g').textContent = ''; entender(); } };
+let pausaTexto; $('problema').oninput = () => { if ($('problema').value.trim().length >= 5) marcar({}); clearTimeout(pausaTexto); pausaTexto = setTimeout(entender, 250); };
 $('cols').onchange = e => { st.color = e.target.value; coche(); };
 $('prop').onclick = e => { const { pf, ph } = e.target.dataset; if (pf) { st.fecha = pf; st.hora = ph; st.mes = pf.slice(0, 7); pintar(); $('prop').querySelector(`[data-pf="${pf}"]`)?.focus(); } };
 /* Datos recordados: solo si el cliente lo pide, y solo en su navegador */
@@ -327,6 +327,13 @@ $('matricula').oninput = coche; $('atras').onclick = () => ir(st.paso - 1);
 $('f').onsubmit = async ev => {
   ev.preventDefault();
   const e = T.validar(datos());
+  if (!st.paso) {
+    entender();
+    const v = T.validar(datos());
+    if (!marcar(v.problema ? { problema: v.problema } : {})) return;
+    if (v.servicio) { $('err-g').textContent = 'Elige también un servicio. Si no lo tienes claro, marca «No sé qué le pasa».'; return; }
+    return ir(1);
+  }
   if (st.paso < 3) { if (st.paso === 2) { delete e.acepta; delete e.servicio; delete e.hora; if (!marcar(e)) return; } return ir(st.paso + 1); }
   if (!marcar(e)) return;
   const d = datos(), igual = JSON.stringify(d);
@@ -435,7 +442,7 @@ function comprobar() {
   if (p && sin.length) pon(0, 'Servicios sin hora', `${sin.map(x => x[0].nombre).join(', ')}: no caben en ningún hueco. Alarga algún turno.`);
   if (registro) {
     pon(registro.base === 'turso' ? 1 : 0, 'Guardado de las citas', registro.base === 'turso' ? 'Base de datos conectada: las citas no se pierden.' : 'Sin base de datos. Las citas y los ajustes se borran cuando el servidor se reinicia. Conecta Turso.');
-    pon(registro.claveFija ? 1 : 0, 'Clave del admin', registro.claveFija ? 'Es fija.' : 'Cambia en cada reinicio. Añade ADMIN_PASSWORD en Render.');
+    pon(registro.claveFija ? 1 : 0, 'Clave del admin', registro.claveFija ? 'Es fija.' : 'Cambia en cada reinicio. Conecta Turso para usar la tuya, o añade ADMIN_PASSWORD en Render.');
   }
   pon(C.responsable && C.email ? 1 : 0, 'Datos de privacidad', C.responsable && C.email ? 'Completos.' : 'Faltan el responsable o el correo en Ajustes.');
   return r;
@@ -508,6 +515,17 @@ function ajustes() {
   $('cont').innerHTML = `<div class="cab"><h1>Ajustes</h1></div><form id="aj" novalidate>
 <section class="blo"><h2>WhatsApp de las citas</h2><p class="soft">Las citas de la web se envían a este número. Si lo dejas vacío, usamos el teléfono del taller cuando es un móvil.</p>${campo('whatsapp', 'Número con prefijo', '34 600 000 000')}</section>
 <section class="blo"><h2>Datos del taller</h2><div class="datos">${campo('nombre', 'Nombre', '')}${campo('telefono', 'Teléfono', '600 000 000')}${campo('email', 'Correo', '')}${campo('direccion', 'Dirección', '')}${campo('responsable', 'Responsable de los datos (nombre o empresa y NIF)', '', 'w')}</div></section>${pie}`;
+  $('cont').insertAdjacentHTML('beforeend', `<form id="cl" class="blo" style="margin-top:28px" novalidate><h2>Tu clave de entrada</h2><p class="soft">Elige la que quieras, con 6 letras o números como mínimo. Al cambiarla se cierran las sesiones de los demás dispositivos.</p><div class="datos"><label class="w">Clave actual<input id="cl-a" type="password" autocomplete="current-password"></label><label>Clave nueva<input id="cl-n" type="password" autocomplete="new-password"></label><label>Repite la clave nueva<input id="cl-r" type="password" autocomplete="new-password"></label></div><label class="ok" style="margin-top:16px"><input type="checkbox" id="cl-v"><span>Mostrar lo que escribo</span></label><p class="err" id="cl-e" role="alert"></p><p id="cl-ok" role="status" style="color:var(--ok);font-weight:600"></p><button class="go" style="margin-top:16px">Cambiar clave</button></form>`);
+  const CL = ['cl-a', 'cl-n', 'cl-r'];
+  $('cl-v').onchange = e => CL.forEach(i => $(i).type = e.target.checked ? 'text' : 'password');
+  $('cl').onsubmit = async e => {
+    e.preventDefault(); $('cl-e').textContent = $('cl-ok').textContent = '';
+    const [actual, nueva, otra] = CL.map(i => $(i).value);
+    if (nueva.length < 6) return $('cl-e').textContent = 'La clave nueva necesita al menos 6 letras o números.';
+    if (nueva !== otra) return $('cl-e').textContent = 'Las dos claves nuevas no son iguales.';
+    try { const r = await api('admin/clave', { actual, nueva }); CL.forEach(i => $(i).value = ''); $('cl-ok').textContent = 'Clave cambiada. Úsala la próxima vez que entres.' + (r.dura ? '' : ' Aviso: sin base de datos se pierde cuando el servidor se reinicia, y vuelve a valer la de Render.'); }
+    catch (x) { $('cl-e').textContent = x.error || 'No se pudo cambiar. Inténtalo otra vez.'; }
+  };
   alGuardar(() => Object.fromEntries(K.map(k => [k, $('aj-' + k).value])), () => $('aj-whatsapp').value = C.whatsapp);
 }
 const PLANT = ['Lunes a viernes de 8:30 a 13:30 y de 15:30 a 18:30, sábado de 9 a 13, domingo cerrado', 'Lunes a viernes de 9 a 17, fin de semana cerrado', 'Lunes a sábado de 9 a 14, domingo cerrado'];

@@ -90,6 +90,7 @@ const Taller = (() => {
     const m = limpiaMatricula(c.matricula);
     if (m.length < 4 || !/\d/.test(m)) e.matricula = 'Escribe la matrícula, por ejemplo 1234 BCD.';
     if (!CONFIG.servicios.some(s => s.id === c.servicio)) e.servicio = 'Elige qué necesita el vehículo.';
+    if (!t(c.problema, 5)) e.problema = 'Cuéntanos qué le pasa al vehículo, aunque sea en pocas palabras.';
     if (!c.fecha || !c.hora) e.hora = 'Elige un día y una hora.';
     if (!t(c.modelo, 2)) e.modelo = 'Escribe la marca y el modelo.';
     if (!t(c.nombre, 2)) e.nombre = 'Escribe tu nombre.';
