@@ -1,0 +1,296 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8">
+<title>Ferreira Souza Agendamentos</title>
+<meta name="claude:search" content="Aplicación de un taller mecánico en España para pedir cita de reparación paso a paso: servicio, día y hora, datos y confirmación. Incluye consulta y anulación de la cita y una agenda para el taller por puestos. Pantalla dividida en blanco e índigo con un coche geométrico que ilumina la pieza elegida. Reserva de taller, appointment booking.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..700&display=swap">
+<style>
+:root{--ind:#3f37d6;--ind2:#2e27ad;--deep:#29229b;--tint:#ecebfc;--spark:#ffb020;--frame:#14152e;--ink:#15172c;--soft:#5b5f78;--line:#dfe1eb;--paper:#f3f4f8;--ok:#0b7a53;--red:#be2d28}
+*{box-sizing:border-box;min-width:0}html{scroll-behavior:smooth}
+body{margin:0;color-scheme:light;background:#fff;color:var(--ink);font:16px/1.5 Archivo,"Segoe UI",Arial,sans-serif;font-variant-numeric:tabular-nums;overflow-x:clip}
+h1,h2,h3{font-weight:700;font-stretch:112%;letter-spacing:-.025em;line-height:1.08;margin:0;text-wrap:balance}h1{font-size:clamp(30px,3.3vw,40px)}h2{font-size:22px}h3{font-size:17px;letter-spacing:-.01em}p{margin:0}
+button,input,textarea{font:inherit;color:inherit}button{cursor:pointer;border:0;background:none;padding:0}a{color:inherit}
+.go{background:var(--ind);color:#fff;font-weight:600;min-height:52px;padding:0 26px;border-radius:10px;transition:background .15s}.go:hover{background:var(--ind2)}.go:disabled{background:#c9cad8;cursor:default}
+.gh{min-height:52px;padding:0 20px;border-radius:10px;border:1px solid #cdd0dd;font-weight:600;background:#fff}.gh:hover{border-color:var(--ind);color:var(--ind2)}
+label{font-weight:600;font-size:15px}input:not([type=checkbox]),textarea{display:block;width:100%;min-height:50px;margin-top:6px;padding:12px 14px;border:1px solid #cdd0dd;border-radius:10px;background:#fff;font-size:16px;font-weight:400}input:focus,textarea:focus{outline:0;border-color:var(--ind);box-shadow:0 0 0 3px rgba(63,55,214,.18)}[aria-invalid=true]{border-color:var(--red)!important}
+:focus-visible{outline:3px solid var(--ind);outline-offset:2px}.err{display:block;color:var(--red);font-size:14px;font-weight:500;margin-top:5px}.err:empty{display:none}.soft{color:var(--soft)}[hidden]{display:none!important}
+.brand{display:flex;align-items:center;gap:12px;font-weight:700;font-stretch:112%;font-size:18px;letter-spacing:-.01em;text-decoration:none}.brand svg{width:40px;height:40px;flex:none}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}html{scroll-behavior:auto}}
+</style></head><body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="logo" viewBox="0 0 40 40"><rect width="40" height="40" rx="10" fill="#3f37d6"/><path d="M13 9h14l4 10H9z" fill="#8c86f2"/><path d="M13 9h7l-6 10H9z" fill="#fff"/><path d="M7 19h26v9H7z" fill="#fff"/><path d="M7 19h8l-8 6zM33 19h-8l8 6z" fill="#ffb020"/><path d="M9 28h5v4H9zM26 28h5v4h-5z" fill="#fff"/></symbol></svg>
+
+<style>
+#cliente{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);min-height:100vh}
+.izq{display:flex;flex-direction:column;padding:36px clamp(20px,4.4vw,64px) 28px}.izq>*{width:100%;max-width:600px;margin-inline:auto}
+.top{display:flex;flex-wrap:wrap;align-items:center;gap:6px 22px}.top .brand{margin-right:auto}.top a:not(.brand){font-weight:600;font-size:15px;padding:10px 0;text-decoration:none;color:var(--soft)}.top a:hover,.top a[aria-current]{color:var(--ind)!important}
+.caja{margin-block:auto!important;padding-block:40px}
+.barra{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-bottom:28px}.barra button{min-height:36px;text-align:left;font-size:14px;font-weight:600;color:#73778f;border-top:4px solid var(--line);padding-top:6px}.barra .ya{border-color:var(--ind);color:var(--ink)}.barra button:disabled{cursor:default}
+.caja h1+p{margin:10px 0 26px;color:var(--soft)}.pie{display:flex;gap:12px;margin-top:28px}.pie .go{flex:1}
+.der{background:var(--ind);position:sticky;top:0;height:100vh;overflow:hidden;color:#fff;display:flex;align-items:flex-end}.der svg{position:absolute;inset:0;width:100%;height:100%}
+.der svg [class]{transition:fill .35s}.der p{position:relative;z-index:1;padding:0 clamp(20px,4vw,56px) 34px;font-weight:600;font-size:18px}
+.luz{fill:#ffb020}[data-p] .luz{fill:#c9c6fb}[data-p=luz] .luz,[data-p=capo] .capo,[data-p=rueda] .rueda,[data-p=luna] .luna,[data-p=paso] .paso{fill:#ffb020}[data-p=capo] .capo2{fill:#f09a00}[data-p=luna] .luna2{fill:#ffc65c}[data-p=placa] .marco{fill:#ffb020}
+@media(max-width:900px){#cliente{grid-template-columns:minmax(0,1fr)}.der{position:relative;height:250px;grid-row:1}.der p{display:none}.izq{padding-top:22px}.caja{margin-block:0!important;padding-block:28px}}
+</style>
+<main id="cliente"><div class="izq">
+<header class="top"><a class="brand" href="#reservar"><svg aria-hidden="true"><use href="#logo"/></svg><span data-c="nombre"></span></a><a href="#reservar">Pedir cita</a><a href="#micita">Mi cita</a></header>
+
+<style>
+.serv{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.serv button{display:flex;align-items:center;gap:13px;text-align:left;padding:13px;border:1px solid var(--line);border-radius:12px;min-height:74px;transition:border-color .15s,background .15s}.serv button:hover{border-color:var(--ind)}.serv svg{width:42px;height:42px;padding:9px;flex:none;border-radius:10px;background:var(--tint);color:var(--ind);fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}.serv b{display:block;font-weight:650;line-height:1.25}.serv small{font-size:14px;color:var(--soft);line-height:1.3;display:block;margin-top:2px}
+.serv [aria-pressed=true]{background:var(--ind);border-color:var(--ind);color:#fff}.serv [aria-pressed=true] small{color:#dddbfd}.serv [aria-pressed=true] svg{background:var(--spark);color:var(--frame)}
+.mes{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}.mes h2::first-letter,.may::first-letter{text-transform:uppercase}.mes div{display:flex;gap:6px}.fl{width:44px;height:44px;border:1px solid var(--line);border-radius:10px;font-size:20px;line-height:1}.fl:hover:enabled{border-color:var(--ind)}.fl:disabled{opacity:.35;cursor:default}
+.cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;text-align:center}.cal span{font-size:14px;color:var(--soft);padding:4px 0}.cal button{height:46px;border-radius:10px;font-weight:600;background:var(--tint);color:var(--ind2)}.cal button:hover:enabled{background:#d9d6fa}.cal button:disabled{background:none;color:#8b8ea3;font-weight:400;cursor:default}
+.horas{display:grid;grid-template-columns:repeat(auto-fill,minmax(78px,1fr));gap:8px;margin:8px 0 14px}.horas button{height:46px;border:1px solid var(--line);border-radius:10px;font-weight:600}.horas button:hover{border-color:var(--ind)}.cal [aria-pressed=true],.horas [aria-pressed=true]{background:var(--ind)!important;color:#fff;border-color:var(--ind)}
+.datos{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px 14px}.w{grid-column:1/-1}.ok{display:flex;gap:12px;font-weight:400}.ok input{width:22px;height:22px;flex:none;margin:1px 0 0;accent-color:var(--ind)}summary{cursor:pointer;padding:8px 0;font-size:15px;color:var(--soft)}
+.lista{margin:0}.lista div{display:flex;gap:16px;align-items:baseline;padding:14px 0;border-top:1px solid var(--line)}.lista div:last-child{border-bottom:1px solid var(--line)}.lista dt{width:96px;flex:none;color:var(--soft)}.lista dd{margin:0;flex:1;font-weight:600;overflow-wrap:anywhere}.lista button{color:var(--ind);font-weight:600;min-height:32px}
+.cod{background:var(--frame);color:#fff;border-radius:14px;padding:22px 24px;margin:24px 0}.cod b{display:block;font-size:clamp(32px,4.4vw,46px);font-stretch:118%;letter-spacing:.05em;line-height:1.15;color:var(--spark)}.izq footer{font-size:14px;color:var(--soft)}.izq footer p+p{margin-top:2px}
+@media(max-width:480px){.serv,.datos{grid-template-columns:minmax(0,1fr)}.barra button{font-size:13px}}
+</style>
+<section id="v-reservar" class="caja"><nav class="barra" id="barra" aria-label="Pasos"></nav>
+<form id="f" novalidate>
+<div data-paso="0"><h1>¿Qué necesita tu vehículo?</h1><p>Elige un servicio. Si no lo tienes claro, lo miramos.</p><div class="serv" id="serv"></div></div>
+<div data-paso="1" hidden><h1>¿Cuándo lo traes?</h1><p id="p-dur"></p><div class="mes"><h2 id="mes-t" aria-live="polite"></h2><div><button type="button" class="fl" id="ant" aria-label="Mes anterior">‹</button><button type="button" class="fl" id="sig" aria-label="Mes siguiente">›</button></div></div><div class="cal" id="cal"></div><h3 id="dia-t" class="may" style="margin:22px 0 8px"></h3><div id="horas"></div></div>
+<div data-paso="2" hidden><h1>Tu vehículo y tus datos</h1><p>Te llamaremos solo por esta reparación.</p><div class="datos">
+<label>Matrícula<input id="matricula" maxlength="12" autocomplete="off" spellcheck="false" placeholder="1234 BCD" style="text-transform:uppercase"><span class="err" data-e="matricula"></span></label>
+<label>Marca y modelo<input id="modelo" autocomplete="off" placeholder="Seat Ibiza"><span class="err" data-e="modelo"></span></label>
+<label class="w">¿Qué le pasa? (opcional)<textarea id="problema" rows="2" maxlength="1000" placeholder="Hace un ruido al frenar"></textarea></label>
+<label>Nombre<input id="nombre" autocomplete="name"><span class="err" data-e="nombre"></span></label>
+<label>Teléfono<input id="telefono" type="tel" autocomplete="tel" placeholder="600 000 000"><span class="err" data-e="telefono"></span></label>
+<label class="w">Correo (opcional)<input id="email" type="email" autocomplete="email"><span class="err" data-e="email"></span></label></div></div>
+<div data-paso="3" hidden><h1>Revisa y confirma</h1><p>Si todo está bien, la hora queda reservada a tu nombre.</p><dl class="lista" id="rev"></dl>
+<div style="margin-top:20px"><label class="ok"><input type="checkbox" id="acepta"><span>Acepto que el taller use mis datos para gestionar esta cita.</span></label><span class="err" data-e="acepta"></span>
+<details><summary>Información de privacidad</summary><p class="soft" style="font-size:15px">Responsable: <span data-c="responsable"></span>. Usamos tus datos solo para gestionar la cita y la reparación, con tu consentimiento. No los cedemos a terceros salvo obligación legal. Puedes pedir acceso, corrección o supresión en <span data-c="email"></span> y reclamar ante la Agencia Española de Protección de Datos.</p></details></div></div>
+<p class="err" id="err-g" role="alert"></p><div class="pie"><button type="button" class="gh" id="atras">Atrás</button><button class="go" id="seguir">Continuar</button></div></form>
+<div id="hecho" hidden tabindex="-1" style="outline:0"></div></section>
+
+<section id="v-micita" class="caja" hidden><h1>Consulta tu cita</h1><p>Escribe el código que te dimos y la matrícula.</p><form id="f-mc" class="datos" novalidate><label>Código<input id="mc-cod" maxlength="8" autocomplete="off" style="text-transform:uppercase"></label><label>Matrícula<input id="mc-mat" maxlength="12" autocomplete="off" style="text-transform:uppercase"></label><button class="go w">Buscar mi cita</button></form><div id="mc-r" role="status" style="margin-top:24px"></div></section>
+
+<section id="v-entrar" class="caja" hidden><h1>Entrar en la agenda</h1><p>Solo para el personal del taller.</p><form id="f-en" novalidate><label id="l-cl">Clave del taller<input id="clave" type="password" autocomplete="current-password"></label><p class="err" id="en-e" role="alert"></p><button class="go" style="width:100%;margin-top:16px">Entrar</button></form></section>
+<footer><p id="hor"></p><p id="con"></p><p><a href="#taller">Acceso del taller</a></p><p id="demo" hidden>Vista previa: la agenda y los nombres son de ejemplo, y nada se guarda.</p></footer></div>
+
+<div class="der"><svg id="arte" viewBox="0 0 640 760" preserveAspectRatio="xMidYMid slice" role="img" aria-label="Coche visto de frente">
+<path d="M-400 590h1440v600H-400z" fill="#2e27ad"/><path d="M40 590h560l190 600h-940z" fill="#29229b"/>
+<path class="rueda" d="M84 500h92v104H84zM464 500h92v104h-92z" fill="#14152e"/>
+<path d="M172 176h296v26H172z" fill="#a9a4f7"/><path class="luna" d="M172 202h296l72 140H100z" fill="#29229b"/><path class="luna2" d="M172 202h142L196 342h-96z" fill="#5f56e6"/>
+<path d="M100 300v42H34v-26zM540 300v42h66v-26z" fill="#8c86f2"/>
+<path class="capo" d="M60 342h520v118H60z" fill="#6b63e8"/><path class="capo2" d="M580 342v118H250z" fill="#5951de"/>
+<path class="luz" d="M60 362h124L60 436zM580 362H456l124 74z"/><path d="M214 392h212v12H214zM214 416h212v12H214z" fill="#29229b"/>
+<path class="paso" d="M40 460h560v82H40z" fill="#8c86f2"/><path class="paso" d="M40 460h560L40 500z" fill="#a19cf6"/>
+<path class="marco" d="M206 470h228v62H206z" fill="#14152e"/><path d="M212 476h216v50H212z" fill="#fff"/><path d="M212 476h30v50h-30z" fill="#3f37d6"/><text x="227" y="517" fill="#fff" font-size="15" font-weight="600" text-anchor="middle" font-family="Archivo,Arial">E</text><text id="placa" x="335" y="514" textLength="166" lengthAdjust="spacingAndGlyphs" fill="#15172c" font-size="37" font-weight="700" text-anchor="middle" font-family="Archivo,Arial">1234 BCD</text></svg><p id="lema" aria-live="polite"></p></div></main>
+
+<style>
+#panel{display:grid;grid-template-columns:236px minmax(0,1fr);min-height:100vh;background:var(--paper)}
+.lado{background:var(--frame);color:#c4c6e4;padding:26px 16px;display:flex;flex-direction:column;gap:4px;position:sticky;top:0;height:100vh}.lado .brand{color:#fff;margin:0 8px 26px}.lado button,.lado>a:not(.brand){display:flex;align-items:center;min-height:46px;padding:0 14px;border-radius:10px;font-weight:600;text-align:left;text-decoration:none}.lado button:hover,.lado>a:not(.brand):hover{background:#1f2145}.lado [aria-current]{background:var(--ind)!important;color:#fff}.lado .fin{margin-top:auto}
+.cont{padding:32px clamp(16px,3vw,44px) 48px;max-width:1240px}.cab{display:flex;flex-wrap:wrap;gap:14px;align-items:center;justify-content:space-between;margin-bottom:22px}.cab h1{font-size:32px}.nav2{display:flex;gap:6px}.nav2 button{background:#fff}.nav2 .gh{min-height:44px;padding:0 16px}
+.cifras{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));background:#fff;border:1px solid var(--line);border-radius:14px;margin-bottom:18px}.cifras div{padding:16px 20px;border-left:1px solid var(--line);font-size:15px;color:var(--soft)}.cifras div:first-child{border:0}.cifras b{display:block;font-size:30px;font-stretch:112%;line-height:1.15;color:var(--ink)}
+.ag{background:#fff;border:1px solid var(--line);border-radius:14px;overflow:hidden}.ag-c{display:grid;padding-left:64px;border-bottom:1px solid var(--line)}.ag-c b{padding:12px 14px;border-left:1px solid var(--line);font-size:15px}.ag-b{position:relative;margin-left:64px;display:grid}.ag-b>i{position:absolute;left:-64px;right:0;border-top:1px solid #eceef4;font:500 14px/1 Archivo,Arial,sans-serif;color:var(--soft);padding:6px 0 0 12px}.ag-b>u{position:absolute;left:0;right:0;background:repeating-linear-gradient(135deg,#f3f4f8 0 8px,#e9ebf2 8px 16px)}.col{position:relative;border-left:1px solid var(--line)}
+.ci{position:absolute;left:6px;right:6px;border-radius:9px;padding:6px 11px;text-align:left;overflow:hidden;background:var(--tint);color:var(--ind2);line-height:1.3;font-size:14px}.ci:hover{box-shadow:0 6px 18px rgba(21,23,44,.18);z-index:2}.ci b{font-size:15px;color:var(--ink);margin-right:8px}.ci.e1{background:var(--spark);color:#3d2700}.ci.e2{background:#d5f0e4;color:#075a3d}.ci span{white-space:nowrap}
+.vac{padding:56px 20px;text-align:center}.fila{display:grid;grid-template-columns:150px 110px minmax(0,1.2fr) minmax(0,1fr) 110px;gap:4px 16px;align-items:center;width:100%;text-align:left;padding:15px 20px;border-top:1px solid var(--line)}.fila:first-child{border:0}.fila:hover{background:#f7f8fb}.est{justify-self:start;border-radius:6px;padding:3px 9px;font-weight:600;font-size:14px;background:var(--tint);color:var(--ind2)}.est.e1{background:#ffe3ad;color:#5c3900}.est.e2{background:#d5f0e4;color:#075a3d}.est.e3{background:#eceef4;color:#474b63}
+dialog{border:0;padding:0;margin:0 0 0 auto;width:min(430px,100vw);height:100%;max-height:none;max-width:none;color:var(--ink);background:#fff;box-shadow:0 0 60px rgba(20,21,46,.3)}dialog::backdrop{background:rgba(20,21,46,.5)}.fi{padding:26px}.fi header{display:flex;justify-content:space-between;align-items:start;gap:12px;margin-bottom:20px}.fi .lista div{padding:11px 0}.ests{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:10px 0 24px}.ests button{min-height:48px;border:1px solid var(--line);border-radius:10px;font-weight:600}.ests [aria-pressed=true]{background:var(--ind);border-color:var(--ind);color:#fff}.fi .go{display:flex;align-items:center;justify-content:center;text-decoration:none;margin-top:22px}
+@media(max-width:900px){#panel{grid-template-columns:minmax(0,1fr);grid-template-rows:auto 1fr}.lado{position:static;height:auto;flex-direction:row;flex-wrap:wrap;padding:14px 16px;gap:4px}.lado .brand{width:100%;margin:0 0 8px}.lado .fin{margin:0 0 0 auto}.cifras{grid-template-columns:repeat(2,minmax(0,1fr))}.cifras div:nth-child(3){border-left:0}.cifras div:nth-child(n+3){border-top:1px solid var(--line)}.fila{grid-template-columns:minmax(0,1fr) auto}.fila>:nth-child(3),.fila>:nth-child(4){grid-column:1}.fila .est{grid-column:2;grid-row:2}.ag-c{padding-left:52px}.ag-b{margin-left:52px}.ag-b>i{left:-52px;padding-left:8px}.ci{left:3px;right:3px;padding:4px 7px;font-size:13px}.ci span{white-space:normal}.ci b{display:block}}
+</style>
+<div id="panel" hidden><nav class="lado" aria-label="Taller"><a class="brand" href="#reservar"><svg aria-hidden="true"><use href="#logo"/></svg><span data-c="nombre"></span></a><button data-v="dia">Agenda del día</button><button data-v="todas">Todas las citas</button><a href="#reservar">Nueva cita</a><button id="salir" class="fin">Salir</button></nav><main class="cont" id="cont"></main></div>
+<dialog id="ficha" aria-label="Detalle de la cita"></dialog>
+
+<script src="taller.js"></script>
+<script>{
+const $ = i => document.getElementById(i), T = Taller, C = CONFIG;
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => '&#' + c.charCodeAt() + ';');
+const serv = id => C.servicios.find(s => s.id === id), nomServ = id => serv(id)?.nombre || id;
+const may = s => s[0].toUpperCase() + s.slice(1);
+
+/* Icono, pieza del coche que se ilumina y frase de cada servicio */
+const ASPECTO = {
+  aceite: ['<path d="M12 3s6 6.6 6 11a6 6 0 0 1-12 0c0-4.400 6-11 6-11z"/>', 'capo', 'Abrimos el capó y lo dejamos al día.'],
+  frenos: ['<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3"/><path d="M12 5v1M19 12h-1M12 19v-1M5 12h1"/>', 'rueda', 'Frenos que responden a la primera.'],
+  neumaticos: ['<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><path d="M12 7v10M7.700 9.500l8.600 5M16.300 9.500l-8.600 5"/>', 'rueda', 'Ruedas listas para la carretera.'],
+  electricidad: ['<path d="M13 3L5 14h6l-1 7 8-11h-6z"/>', 'luz', 'Que arranque y que se vea.'],
+  clima: ['<path d="M12 3v18M4.200 7.500l15.600 9M19.800 7.500l-15.600 9M9.500 4.500L12 7l2.500-2.500M9.500 19.500L12 17l2.500 2.500"/>', 'luna', 'Aire fresco dentro, calor fuera.'],
+  itv: ['<path d="M7 4h10v17H7zM10 2.500h4v3h-4z"/><path d="M9.500 13l2 2 3.500-4"/>', 'placa', 'Repaso completo antes de la ITV.'],
+  chapa: ['<path d="M4 4h13v6H4zM17 7h3v5h-9v3"/><path d="M9.500 15h3v6h-3z"/>', 'paso', 'Vemos el golpe y te damos precio.'],
+  averia: ['<circle cx="11" cy="11" r="7"/><path d="M16 16l5 5M9 9.500a2 2 0 1 1 2.600 2c-.4.200-.6.500-.6 1M11 14.500v.01"/>', 'capo', 'Buscamos la avería por ti.']
+};
+const aspecto = id => ASPECTO[id] || ASPECTO.averia;
+const PASOS = ['Servicio', 'Día y hora', 'Datos', 'Confirmar'], CAMPOS = ['matricula', 'modelo', 'problema', 'nombre', 'telefono', 'email'];
+const ESTADOS = ['pendiente', 'en taller', 'lista', 'cancelada'];
+const st = { paso: 0, servicio: '', fecha: '', hora: '', mes: '' };
+let ocupadas = [], demo = false, citas = [], dentro = false, vista = 'dia', dia = '', q = '';
+
+/* ---------- Datos ---------- */
+async function api(ruta, datos) {
+  if (demo) return apiDemo(ruta, datos);
+  const r = await fetch('/api/' + ruta, datos && { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(datos) });
+  const v = await r.json(); if (!r.ok) throw Object.assign(v, { estado: r.status }); return v;
+}
+const dd = []; // citas de la vista previa
+function apiDemo(ruta, d) {
+  if (ruta === 'ocupadas') return dd.filter(c => c.estado !== 'cancelada');
+  if (ruta === 'admin/citas') return dd;
+  if (ruta === 'entrar' || ruta === 'salir') return {};
+  if (ruta === 'admin/estado') { const c = dd.find(x => x.codigo === d.codigo); c.estado = d.estado; return c; }
+  if (ruta === 'citas') { const c = { ...d, codigo: T.codigo(), estado: 'pendiente', min: serv(d.servicio).min, matricula: T.limpiaMatricula(d.matricula) }; dd.push(c); return c; }
+  const c = dd.find(x => x.codigo === d.codigo.trim().toUpperCase() && x.matricula === T.limpiaMatricula(d.matricula));
+  if (!c) throw { error: 'No hay ninguna cita con ese código y esa matrícula.' };
+  if (ruta === 'cancelar') c.estado = 'cancelada'; return c;
+}
+function sembrar() {
+  const G = [['Lucía Romero', 'Seat León', '4821 KLM'], ['Javier Ortega', 'Renault Clio', '7305 LTS'], ['Marta Gil', 'Peugeot 208', '1194 MBC'], ['Andrés Vega', 'Ford Transit', '6620 JHR'], ['Carmen Solís', 'Toyota Yaris', '3058 MNP'], ['Pablo Nieto', 'Dacia Duster', '9417 KVW'], ['Elena Rubio', 'Volkswagen Golf', '2286 HGT'], ['Óscar Molina', 'Citroën C3', '5573 LXD']];
+  const H = [['frenos', '08:30'], ['aceite', '09:00'], ['electricidad', '10:30'], ['itv', '11:00'], ['averia', '12:00'], ['neumaticos', '15:30'], ['chapa', '16:00'], ['clima', '17:00']];
+  for (let i = 0, n = 0; i < 24; i++) { const f = T.sumar(T.hoy(), i);
+    H.forEach(([s, h], j) => { if ((i * 3 + j) % 4 === 3 || !serv(s) || !T.huecos(f, s, dd).includes(h)) return; const [nombre, modelo, m] = G[(i + j) % 8];
+      dd.push({ codigo: T.codigo(), servicio: s, min: serv(s).min, fecha: f, hora: h, nombre, modelo, matricula: T.limpiaMatricula(m), telefono: '600 000 000', email: '', problema: j % 3 ? '' : 'Hace un ruido raro al arrancar.', estado: n < 2 ? 'en taller' : n === 2 ? 'lista' : 'pendiente' }); n++; }); }
+}
+
+/* ---------- Reserva ---------- */
+document.querySelectorAll('[data-c]').forEach(e => e.textContent = C[e.dataset.c] || 'por completar');
+$('serv').innerHTML = C.servicios.map(s => `<button type="button" data-s="${s.id}"><svg viewBox="0 0 24 24" aria-hidden="true">${aspecto(s.id)[0]}</svg><span><b>${esc(s.nombre)}</b><small>${esc(s.detalle)}</small></span></button>`).join('');
+const DI = ['dom', 'lun', 'mar', 'mié', 'jue', 'vie', 'sáb'], gr = [];
+for (const d of [1, 2, 3, 4, 5, 6, 0]) { const h = C.horario[d].map(t => t.join('–')).join(' y '), u = gr.at(-1); if (h) u && u.h === h && u.b === d - 1 ? u.b = d : gr.push({ a: d, b: d, h }); }
+$('hor').textContent = gr.map(g => may(DI[g.a]) + (g.a === g.b ? '' : ' a ' + DI[g.b]) + ' ' + g.h).join(', ');
+$('con').textContent = [C.direccion, C.telefono].filter(Boolean).join(', '); $('con').hidden = !$('con').textContent;
+
+const libres = f => T.huecos(f, st.servicio, ocupadas);
+function coche() {
+  const m = T.limpiaMatricula($('matricula').value), a = st.servicio && aspecto(st.servicio);
+  a ? $('arte').dataset.p = a[1] : delete $('arte').dataset.p;
+  $('lema').textContent = a ? a[2] : 'Tu coche, en buenas manos.';
+  $('placa').textContent = m ? T.pintaMatricula(m) : '1234 BCD';
+  m && m.length < 6 ? $('placa').removeAttribute('textLength') : $('placa').setAttribute('textLength', 166);
+}
+function pintar() {
+  document.querySelectorAll('[data-paso]').forEach(e => e.hidden = +e.dataset.paso !== st.paso);
+  $('barra').innerHTML = PASOS.map((p, i) => `<button type="button" data-i="${i}" class="${i <= st.paso ? 'ya' : ''}" ${i < st.paso ? '' : 'disabled'} ${i === st.paso ? 'aria-current="step"' : ''}>${p}</button>`).join('');
+  $('serv').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b.dataset.s === st.servicio));
+  $('atras').hidden = !st.paso; $('seguir').textContent = st.paso === 3 ? 'Confirmar cita' : 'Continuar';
+  if (st.paso === 1) calendario();
+  $('seguir').disabled = !st.paso && !st.servicio || st.paso === 1 && !st.hora;
+  if (st.paso === 3) $('rev').innerHTML = [['Servicio', nomServ(st.servicio), 0], ['Día y hora', `${may(T.fechaLarga(st.fecha))}, ${st.hora}`, 1], ['Vehículo', `${T.pintaMatricula(T.limpiaMatricula($('matricula').value))}, ${$('modelo').value}`, 2], ['Contacto', `${$('nombre').value}, ${$('telefono').value}`, 2]].map(([a, b, i]) => `<div><dt>${a}</dt><dd>${esc(b)}</dd><button type="button" data-i="${i}" aria-label="Cambiar ${a.toLowerCase()}">Cambiar</button></div>`).join('');
+  coche();
+}
+function calendario() {
+  if (!st.fecha || !libres(st.fecha).length) { st.mes = ''; st.fecha = ''; for (let i = 0; i <= C.diasVista && !st.fecha; i++) if (libres(T.sumar(T.hoy(), i)).length) st.fecha = T.sumar(T.hoy(), i); st.fecha ||= T.hoy(); }
+  const l = libres(st.fecha); if (!l.includes(st.hora)) st.hora = '';
+  st.mes ||= st.fecha.slice(0, 7);
+  const ini = st.mes + '-01';
+  $('p-dur').textContent = `${nomServ(st.servicio)}: unos ${serv(st.servicio).min} minutos.`;
+  $('mes-t').textContent = new Intl.DateTimeFormat('es-ES', { timeZone: 'UTC', month: 'long', year: 'numeric' }).format(new Date(ini + 'T00:00Z'));
+  $('ant').disabled = st.mes <= T.hoy().slice(0, 7); $('sig').disabled = st.mes >= T.sumar(T.hoy(), C.diasVista).slice(0, 7);
+  let h = [...'LMXJVSD'].map(d => `<span>${d}</span>`).join('') + '<span></span>'.repeat((T.diaSemana(ini) + 6) % 7);
+  for (let f = ini; f.slice(0, 7) === st.mes; f = T.sumar(f, 1)) { const fe = T.festivo(f); h += `<button type="button" data-f="${f}" aria-pressed="${f === st.fecha}" aria-label="${T.fechaLarga(f)}${fe ? ', ' + fe : ''}" title="${fe}" ${libres(f).length ? '' : 'disabled'}>${+f.slice(8)}</button>`; }
+  $('cal').innerHTML = h; $('dia-t').textContent = T.fechaLarga(st.fecha);
+  const g = (t, a) => a.length ? `<span class="soft">${t}</span><div class="horas">${a.map(x => `<button type="button" data-h="${x}" aria-pressed="${x === st.hora}">${x}</button>`).join('')}</div>` : '';
+  $('horas').innerHTML = g('Mañana', l.filter(x => x < '14:00')) + g('Tarde', l.filter(x => x >= '14:00')) || '<p>No quedan horas libres en estas fechas.</p>';
+}
+const datos = () => ({ servicio: st.servicio, fecha: st.fecha, hora: st.hora, acepta: $('acepta').checked, ...Object.fromEntries(CAMPOS.map(i => [i, $(i).value])) });
+function marcar(e) { document.querySelectorAll('[data-e]').forEach(x => { x.textContent = e[x.dataset.e] || ''; $(x.dataset.e).setAttribute('aria-invalid', !!e[x.dataset.e]); }); const p = Object.keys(e)[0]; if (p) $(p)?.focus(); return !p; }
+function ir(p) { st.paso = p; $('err-g').textContent = ''; marcar({}); pintar(); $('v-reservar').scrollIntoView({ block: 'nearest' }); }
+
+$('serv').onclick = e => { const b = e.target.closest('button'); if (b) { st.servicio = b.dataset.s; pintar(); } };
+$('cal').onclick = e => { const f = e.target.dataset.f; if (f) { st.fecha = f; pintar(); $('cal').querySelector(`[data-f="${f}"]`).focus(); } };
+$('horas').onclick = e => { const h = e.target.dataset.h; if (h) { st.hora = h; pintar(); $('horas').querySelector(`[data-h="${h}"]`).focus(); } };
+const mover = n => { const [y, m] = st.mes.split('-').map(Number); st.mes = new Date(Date.UTC(y, m - 1 + n, 1)).toISOString().slice(0, 7); pintar(); };
+$('ant').onclick = () => mover(-1); $('sig').onclick = () => mover(1);
+$('barra').onclick = $('rev').onclick = e => { const i = e.target.dataset.i; if (i) ir(+i); };
+$('matricula').oninput = coche; $('atras').onclick = () => ir(st.paso - 1);
+$('f').onsubmit = async ev => {
+  ev.preventDefault();
+  const e = T.validar(datos());
+  if (st.paso < 3) { if (st.paso === 2) { delete e.acepta; delete e.servicio; delete e.hora; if (!marcar(e)) return; } return ir(st.paso + 1); }
+  if (!marcar(e)) return;
+  $('seguir').disabled = true;
+  try { hecho(await api('citas', datos())); }
+  catch (x) { try { ocupadas = await api('ocupadas'); } catch {} if (x.estado === 409) ir(1); $('err-g').textContent = x.error || 'No hay conexión con el taller. Inténtalo otra vez.'; if (x.estado !== 409) $('seguir').disabled = false; }
+};
+function hecho(c) {
+  $('hecho').innerHTML = `<h1>Cita reservada</h1><div class="cod">Tu código<b>${c.codigo}</b></div><p><b>${may(T.fechaLarga(c.fecha))} a las ${c.hora}</b><br>${esc(nomServ(c.servicio))} para ${esc(T.pintaMatricula(c.matricula))}. Guarda el código para consultar o anular la cita.</p><div class="pie">${demo ? '' : '<button class="gh" id="ics">Añadir al calendario</button>'}<button class="go" id="otra">Pedir otra cita</button></div>`;
+  $('f').hidden = $('barra').hidden = true; $('hecho').hidden = false; $('hecho').focus();
+  $('mc-cod').value = c.codigo; $('mc-mat').value = T.pintaMatricula(c.matricula);
+  $('otra').onclick = reiniciar;
+  if (!demo) $('ics').onclick = () => {
+    const f = c.fecha.replaceAll('-', ''), h = m => T.aHora(m).replace(':', '') + '00', i = T.aMin(c.hora), e = v => v.replace(/[\\;,]/g, '\\$&');
+    const t = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Cita Taller//ES', 'BEGIN:VEVENT', `UID:${c.codigo}@cita-taller`, `DTSTAMP:${new Date().toISOString().replace(/[-:]|\.\d+/g, '')}`, `DTSTART;TZID=Europe/Madrid:${f}T${h(i)}`, `DTEND;TZID=Europe/Madrid:${f}T${h(i + c.min)}`, `SUMMARY:${e(C.nombre + ': ' + nomServ(c.servicio))}`, `DESCRIPTION:Código ${c.codigo}`, `LOCATION:${e(C.direccion)}`, 'END:VEVENT', 'END:VCALENDAR'].join('\r\n');
+    const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([t], { type: 'text/calendar' })); a.download = 'cita-taller.ics'; a.click();
+  };
+}
+async function reiniciar() { $('f').reset(); Object.assign(st, { paso: 0, servicio: '', fecha: '', hora: '', mes: '' }); $('hecho').hidden = true; $('f').hidden = $('barra').hidden = false; pintar(); try { ocupadas = await api('ocupadas'); } catch {} }
+
+/* ---------- Mi cita ---------- */
+async function buscar(ruta) {
+  const r = $('mc-r');
+  try {
+    const c = await api(ruta, { codigo: $('mc-cod').value, matricula: $('mc-mat').value }), i = ESTADOS.indexOf(c.estado);
+    r.innerHTML = `<dl class="lista"><div><dt>Estado</dt><dd><span class="est e${i}">${['Reservada', 'En el taller', 'Lista para recoger', 'Anulada'][i]}</span></dd></div><div><dt>Día y hora</dt><dd>${may(T.fechaLarga(c.fecha))}, ${c.hora}</dd></div><div><dt>Servicio</dt><dd>${esc(nomServ(c.servicio))}</dd></div></dl>${i ? '' : '<button type="button" class="gh" id="anular" style="margin-top:18px">Anular esta cita</button>'}`;
+    if (!i) $('anular').onclick = e => { if (e.target.dataset.s) return buscar('cancelar'); e.target.dataset.s = 1; e.target.textContent = 'Pulsa otra vez para anular'; };
+    if (ruta === 'cancelar') ocupadas = await api('ocupadas');
+  } catch (x) { r.innerHTML = `<p class="err">${esc(x.error || 'No hay conexión. Inténtalo otra vez.')}</p>`; }
+}
+$('f-mc').onsubmit = e => { e.preventDefault(); buscar('consultar'); };
+
+/* ---------- Taller ---------- */
+const abierto = f => C.horario[T.diaSemana(f)].length && !T.festivo(f);
+function salta(f, n) { do f = T.sumar(f, n); while (!abierto(f)); return f; }
+async function cargar() {
+  try { citas = await api('admin/citas'); dentro = true; if (!$('panel').hidden || location.hash === '#taller') ruta(); return true; }
+  catch (x) { if (x.estado === 401) { dentro = false; ruta(); } return false; }
+}
+function panel() {
+  dia ||= abierto(T.hoy()) ? T.hoy() : salta(T.hoy(), 1);
+  document.querySelectorAll('[data-v]').forEach(b => b.dataset.v === vista ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current'));
+  vista === 'dia' ? agenda() : todas();
+}
+function agenda() {
+  const H = C.horario[T.diaSemana(dia)], l = citas.filter(c => c.fecha === dia && c.estado !== 'cancelada').sort((a, b) => a.hora.localeCompare(b.hora)), n = e => l.filter(c => c.estado === e).length;
+  let cuerpo = `<div class="vac"><h2>Cerrado</h2><p class="soft">${T.festivo(dia) || 'Este día no se abre.'}</p></div>`;
+  if (H.length) {
+    const a = Math.floor(T.aMin(H[0][0]) / 60) * 60, z = Math.ceil(T.aMin(H.at(-1)[1]) / 60) * 60, px = 1.15, cols = Array.from({ length: C.puestos }, () => []);
+    for (const c of l) { const i = T.aMin(c.hora); (cols.find(k => !k.length || T.aMin(k.at(-1).hora) + k.at(-1).min <= i) || cols[0]).push(c); }
+    let g = ''; for (let m = a; m < z; m += 60) g += `<i style="top:${(m - a) * px}px">${T.aHora(m)}</i>`;
+    [[a, T.aMin(H[0][0])], ...H.slice(1).map((t, i) => [T.aMin(H[i][1]), T.aMin(t[0])]), [T.aMin(H.at(-1)[1]), z]].forEach(([x, y]) => { if (y > x) g += `<u style="top:${(x - a) * px}px;height:${(y - x) * px}px"></u>`; });
+    const t = `grid-template-columns:repeat(${C.puestos},minmax(0,1fr))`;
+    cuerpo = `<div class="ag-c" style="${t}">${cols.map((_, i) => `<b>Puesto ${i + 1}</b>`).join('')}</div><div class="ag-b" style="${t};height:${(z - a) * px}px">${g}${cols.map(k => `<div class="col">${k.map(c => `<button class="ci e${ESTADOS.indexOf(c.estado)}" data-cod="${c.codigo}" style="top:${(T.aMin(c.hora) - a) * px + 2}px;height:${c.min * px - 4}px"><b>${c.hora}</b><span>${esc(nomServ(c.servicio))}</span>${c.min >= 60 ? `<br><span>${esc(T.pintaMatricula(c.matricula))}, ${esc(c.modelo)}</span>` : ''}</button>`).join('')}</div>`).join('')}</div>`;
+  }
+  $('cont').innerHTML = `<div class="cab"><h1 class="may">${T.fechaLarga(dia)}</h1><div class="nav2"><button class="fl" data-d="-1" aria-label="Día anterior">‹</button><button class="gh" data-d="0">Hoy</button><button class="fl" data-d="1" aria-label="Día siguiente">›</button></div></div><div class="cifras"><div><b>${l.length}</b>citas</div><div><b>${n('pendiente')}</b>por llegar</div><div><b>${n('en taller')}</b>en el taller</div><div><b>${n('lista')}</b>listas</div></div><section class="ag">${cuerpo}</section>`;
+}
+function filas() {
+  const t = q.trim().toLowerCase(), m = t.replace(/[\s-]/g, '');
+  const l = citas.filter(c => !t || c.nombre.toLowerCase().includes(t) || (c.matricula + ' ' + c.codigo).toLowerCase().includes(m)).sort((a, b) => (a.fecha + a.hora).localeCompare(b.fecha + b.hora)), fut = l.filter(c => c.fecha >= T.hoy());
+  return [...fut, ...l.filter(c => c.fecha < T.hoy()).reverse()].slice(0, 200).map(c => `<button class="fila" data-cod="${c.codigo}"><b>${c.fecha.slice(8)}/${c.fecha.slice(5, 7)}, ${c.hora}</b><b>${esc(T.pintaMatricula(c.matricula))}</b><span>${esc(nomServ(c.servicio))}</span><span class="soft">${esc(c.nombre)}</span><span class="est e${ESTADOS.indexOf(c.estado)}">${may(c.estado)}</span></button>`).join('') || `<div class="vac"><h2>${t ? 'Sin resultados' : 'Aún no hay citas'}</h2><p class="soft">${t ? 'Prueba con otra matrícula, nombre o código.' : 'Las que se pidan en la web aparecerán aquí.'}</p></div>`;
+}
+function todas() {
+  $('cont').innerHTML = `<div class="cab"><h1>Todas las citas</h1><input id="q" type="search" aria-label="Buscar" placeholder="Matrícula, nombre o código" style="width:min(300px,100%);margin:0"></div><section class="ag" id="fl">${filas()}</section>`;
+  $('q').value = q; $('q').oninput = e => { q = e.target.value; $('fl').innerHTML = filas(); };
+}
+function ficha(cod) {
+  const c = citas.find(x => x.codigo === cod), tel = c.telefono.replace(/[^\d+]/g, '');
+  $('ficha').innerHTML = `<div class="fi"><header><div><h2>${esc(T.pintaMatricula(c.matricula))}</h2><p class="soft">${esc(c.modelo)}</p></div><button class="fl" id="x" aria-label="Cerrar">×</button></header><h3>Estado</h3><div class="ests">${ESTADOS.map(e => `<button data-est="${e}" aria-pressed="${e === c.estado}">${may(e)}</button>`).join('')}</div><dl class="lista">${[['Servicio', nomServ(c.servicio)], ['Día y hora', `${may(T.fechaLarga(c.fecha))}, ${c.hora}`], ['Problema', c.problema], ['Cliente', c.nombre], ['Teléfono', c.telefono], ['Correo', c.email], ['Código', c.codigo]].filter(x => x[1]).map(([a, b]) => `<div><dt>${a}</dt><dd>${esc(b)}</dd></div>`).join('')}</dl><p class="err" id="fi-e" role="alert"></p><a class="go" href="tel:${esc(tel)}">Llamar al cliente</a></div>`;
+  $('x').onclick = () => $('ficha').close();
+  $('ficha').querySelector('.ests').onclick = async e => { const s = e.target.dataset.est; if (!s) return; try { Object.assign(c, await api('admin/estado', { codigo: cod, estado: s })); panel(); ficha(cod); ocupadas = await api('ocupadas'); } catch { $('fi-e').textContent = 'No se pudo guardar. Inténtalo otra vez.'; } };
+  if (!$('ficha').open) $('ficha').showModal();
+}
+$('ficha').onclick = e => { if (e.target === $('ficha')) $('ficha').close(); };
+$('cont').onclick = e => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.cod) ficha(b.dataset.cod); else if (b.dataset.d) { const n = +b.dataset.d; dia = n ? salta(dia, n) : T.hoy(); panel(); } };
+document.querySelectorAll('[data-v]').forEach(b => b.onclick = () => { vista = b.dataset.v; panel(); });
+$('f-en').onsubmit = async e => { e.preventDefault(); $('en-e').textContent = ''; try { await api('entrar', { clave: $('clave').value }); $('clave').value = ''; await cargar(); } catch (x) { $('en-e').textContent = x.error || 'No hay conexión con el servidor.'; } };
+$('salir').onclick = async () => { try { await api('salir', {}); } catch {} dentro = false; citas = []; location.hash = 'reservar'; };
+setInterval(() => { if (dentro && !demo && !$('panel').hidden && !$('ficha').open && document.activeElement?.id !== 'q') cargar(); }, 30000);
+
+/* ---------- Arranque ---------- */
+function ruta() {
+  const r = ['micita', 'taller'].includes(location.hash.slice(1)) ? location.hash.slice(1) : 'reservar', p = r === 'taller' && dentro;
+  $('panel').hidden = !p; $('cliente').hidden = p; if (p) return panel();
+  if ($('ficha').open) $('ficha').close();
+  $('v-reservar').hidden = r !== 'reservar'; $('v-micita').hidden = r !== 'micita'; $('v-entrar').hidden = r !== 'taller';
+  document.querySelectorAll('.top a:not(.brand)').forEach(a => a.hash === '#' + r ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'));
+}
+addEventListener('hashchange', () => { ruta(); scrollTo(0, 0); if (location.hash === '#taller' && !dentro && !demo) cargar(); });
+async function inicio(g) {
+  if (g?.st) { Object.assign(st, g.st); CAMPOS.forEach(i => $(i).value = g.v[i] || ''); }
+  try { const r = await fetch('/api/ocupadas'); ocupadas = await r.json(); if (!r.ok || !Array.isArray(ocupadas)) throw 0; }
+  catch {
+    demo = location.protocol === 'file:' || self.origin === 'null' || !!self.claude || /claude/.test(location.hostname); ocupadas = [];
+    if (demo) { sembrar(); ocupadas = apiDemo('ocupadas'); $('l-cl').hidden = true; } else $('err-g').textContent = 'No podemos cargar la agenda. Recarga la página.';
+  }
+  $('demo').hidden = !demo; pintar(); ruta(); if (location.hash === '#taller' && !demo) cargar();
+}
+const hot = self.claude?.hot; hot?.snapshot?.(() => ({ st, v: Object.fromEntries(CAMPOS.map(i => [i, $(i).value])) }));
+pintar(); ruta(); hot?.ready ? hot.ready(inicio) : inicio(hot?.data);
+}</script></body></html>

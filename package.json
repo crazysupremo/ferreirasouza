@@ -1,0 +1,1 @@
+{ "name": "cita-taller", "version": "1.0.0", "private": true, "description": "Cita previa para reparar vehículos en España", "main": "server.js", "scripts": { "start": "node server.js" }, "engines": { "node": ">=20" } }

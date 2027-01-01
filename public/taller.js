@@ -1,0 +1,96 @@
+/* Datos y reglas del taller. Los usan la web y el servidor.
+   EDITA SOLO ESTE BLOQUE para adaptarlo a tu taller. */
+const CONFIG = {
+  nombre: 'Ferreira Souza Agendamentos',
+  telefono: '',            // ej. '+34 600 000 000'
+  email: '',
+  direccion: '',
+  responsable: '',         // nombre o empresa y NIF, para la información de privacidad
+  puestos: 2,              // vehículos que se atienden a la vez
+  intervalo: 30,           // minutos entre una hora y la siguiente
+  antelacionHoras: 3,      // antelación mínima para pedir cita
+  diasVista: 60,           // hasta cuántos días por delante se puede reservar
+  horario: {               // 0 = domingo ... 6 = sábado
+    0: [],
+    1: [['08:30', '13:30'], ['15:30', '18:30']],
+    2: [['08:30', '13:30'], ['15:30', '18:30']],
+    3: [['08:30', '13:30'], ['15:30', '18:30']],
+    4: [['08:30', '13:30'], ['15:30', '18:30']],
+    5: [['08:30', '13:30'], ['15:30', '18:30']],
+    6: [['09:00', '13:00']]
+  },
+  festivosLocales: [],     // autonómicos y locales, ej. '2027-04-23'
+  servicios: [
+    { id: 'aceite', nombre: 'Aceite y revisión', detalle: 'Aceite, filtros y niveles', min: 60 },
+    { id: 'frenos', nombre: 'Frenos', detalle: 'Pastillas, discos o ruidos al frenar', min: 120 },
+    { id: 'neumaticos', nombre: 'Neumáticos', detalle: 'Cambio, pinchazo o equilibrado', min: 60 },
+    { id: 'electricidad', nombre: 'Batería y electricidad', detalle: 'No arranca, luces o testigos', min: 60 },
+    { id: 'clima', nombre: 'Aire acondicionado', detalle: 'No enfría, no calienta o huele mal', min: 60 },
+    { id: 'itv', nombre: 'Revisión pre-ITV', detalle: 'Repaso antes de la inspección', min: 60 },
+    { id: 'chapa', nombre: 'Chapa y pintura', detalle: 'Ver el golpe y hacer presupuesto', min: 30 },
+    { id: 'averia', nombre: 'No sé qué le pasa', detalle: 'Diagnóstico de la avería', min: 60 }
+  ]
+};
+
+const Taller = (() => {
+  const aMin = h => +h.slice(0, 2) * 60 + +h.slice(3);
+  const aHora = m => String(Math.floor(m / 60)).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0');
+  const sumar = (f, n) => new Date(Date.parse(f + 'T00:00Z') + n * 864e5).toISOString().slice(0, 10);
+  const diaSemana = f => new Date(f + 'T00:00Z').getUTCDay();
+  // Fecha y hora de España, sea cual sea el reloj del servidor o del cliente
+  const madrid = (ms = Date.now()) => new Intl.DateTimeFormat('sv-SE', {
+    timeZone: 'Europe/Madrid', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit'
+  }).format(ms);
+  const hoy = () => madrid().slice(0, 10);
+
+  function viernesSanto(y) {
+    const a = y % 19, b = Math.floor(y / 100), c = y % 100, d = b >> 2, e = b % 4,
+      g = Math.floor((8 * b + 13) / 25), h = (19 * a + b - d - g + 15) % 30, i = c >> 2, k = c % 4,
+      l = (32 + 2 * e + 2 * i - h - k) % 7, m = Math.floor((a + 11 * h + 19 * l) / 433),
+      mes = Math.floor((h + l - 7 * m + 90) / 25), dia = (h + l - 7 * m + 33 * mes + 19) % 32;
+    return sumar(`${y}-${String(mes).padStart(2, '0')}-${String(dia).padStart(2, '0')}`, -2);
+  }
+  const NACIONALES = { '01-01': 'Año Nuevo', '01-06': 'Reyes', '05-01': 'Día del Trabajo', '08-15': 'Asunción', '10-12': 'Fiesta Nacional', '11-01': 'Todos los Santos', '12-06': 'Constitución', '12-08': 'Inmaculada', '12-25': 'Navidad' };
+  const festivo = f => NACIONALES[f.slice(5)] || (f === viernesSanto(+f.slice(0, 4)) && 'Viernes Santo') || (CONFIG.festivosLocales.includes(f) && 'Festivo local') || '';
+
+  // Horas libres de un día para un servicio. ocupadas = [{fecha, hora, min}]
+  function huecos(fecha, servicioId, ocupadas) {
+    const s = CONFIG.servicios.find(x => x.id === servicioId);
+    if (!s || !/^\d{4}-\d\d-\d\d$/.test(fecha) || festivo(fecha) || fecha > sumar(hoy(), CONFIG.diasVista)) return [];
+    const limite = madrid(Date.now() + CONFIG.antelacionHoras * 36e5);
+    const delDia = ocupadas.filter(o => o.fecha === fecha).map(o => [aMin(o.hora), aMin(o.hora) + o.min]);
+    const libres = [];
+    for (const [ini, fin] of CONFIG.horario[diaSemana(fecha)] || [])
+      for (let t = aMin(ini); t + s.min <= aMin(fin); t += CONFIG.intervalo) {
+        if (`${fecha} ${aHora(t)}` < limite) continue;
+        let cabe = true;
+        for (let m = t; m < t + s.min; m += 15)
+          if (delDia.filter(([a, b]) => a <= m && m < b).length >= CONFIG.puestos) { cabe = false; break; }
+        if (cabe) libres.push(aHora(t));
+      }
+    return libres;
+  }
+
+  const limpiaMatricula = m => String(m || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 10);
+  const matriculaActual = m => /^\d{4}[BCDFGHJKLMNPRSTVWXYZ]{3}$/.test(m);
+  const pintaMatricula = m => matriculaActual(m) ? m.slice(0, 4) + ' ' + m.slice(4) : m;
+
+  // Devuelve {campo: mensaje}; vacío si todo está bien
+  function validar(c) {
+    const e = {}, t = (v, n) => typeof v === 'string' && v.trim().length >= n;
+    const m = limpiaMatricula(c.matricula);
+    if (m.length < 4 || !/\d/.test(m)) e.matricula = 'Escribe la matrícula, por ejemplo 1234 BCD.';
+    if (!CONFIG.servicios.some(s => s.id === c.servicio)) e.servicio = 'Elige qué necesita el vehículo.';
+    if (!c.fecha || !c.hora) e.hora = 'Elige un día y una hora.';
+    if (!t(c.modelo, 2)) e.modelo = 'Escribe la marca y el modelo.';
+    if (!t(c.nombre, 2)) e.nombre = 'Escribe tu nombre.';
+    if (!/^(\+|00)?\d{9,15}$/.test(String(c.telefono || '').replace(/[\s.-]/g, ''))) e.telefono = 'Escribe un teléfono con 9 cifras o con prefijo.';
+    if (c.email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(c.email)) e.email = 'Revisa el correo: falta algo.';
+    if (c.acepta !== true) e.acepta = 'Necesitamos tu permiso para gestionar la cita.';
+    return e;
+  }
+  const codigo = () => Array.from(crypto.getRandomValues(new Uint8Array(8)), b => 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'[b % 31]).join('');
+  const fechaLarga = f => new Intl.DateTimeFormat('es-ES', { timeZone: 'UTC', weekday: 'long', day: 'numeric', month: 'long' }).format(new Date(f + 'T00:00Z'));
+  return { aMin, aHora, sumar, diaSemana, hoy, festivo, huecos, limpiaMatricula, matriculaActual, pintaMatricula, validar, codigo, fechaLarga };
+})();
+if (typeof module !== 'undefined') module.exports = { CONFIG, Taller };
