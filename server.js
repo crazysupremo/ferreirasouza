@@ -96,10 +96,16 @@ function demasiados(req, tipo, max) {
 }
 
 const hash = s => crypto.createHash('sha256').update(s).digest();
-const sesiones = new Map(); // token -> caducidad
-const HORAS_SESION = 12;
-const token = req => (/(?:^|;\s*)sesion=([a-f0-9]{48})/.exec(req.headers.cookie || '') || [])[1];
-const esAdmin = req => (sesiones.get(token(req)) || 0) > Date.now();
+// La sesión va firmada con la clave del taller: aguanta los reinicios si ADMIN_PASSWORD es fija, y cambiar la clave cierra todas
+const FIRMA = crypto.scryptSync(CLAVE, 'sesion-taller', 32), cerradas = new Set();
+const firma = t => crypto.createHmac('sha256', FIRMA).update(t).digest('hex');
+const nuevaSesion = horas => { const t = `${Date.now() + horas * 36e5}.${crypto.randomBytes(12).toString('hex')}`; return `${t}.${firma(t)}`; };
+const token = req => (/(?:^|;\s*)sesion=(\d{13}\.[a-f0-9]{24}\.[a-f0-9]{64})/.exec(req.headers.cookie || '') || [])[1];
+const esAdmin = req => {
+  const s = token(req); if (!s || cerradas.has(s)) return false;
+  const i = s.lastIndexOf('.'), t = s.slice(0, i);
+  return crypto.timingSafeEqual(Buffer.from(firma(t)), Buffer.from(s.slice(i + 1))) && Number(t.split('.')[0]) > Date.now();
+};
 
 function leer(req) {
   return new Promise((ok, mal) => {
@@ -117,6 +123,8 @@ const huella = d => crypto.createHash('sha256').update(['index.html', 'taller.js
 let WEB = 'public';
 try { if (process.env.RENDER || process.env.NODE_ENV === 'production') fs.readFileSync(path.join(__dirname, 'dist', '.origen'), 'utf8') === huella('public') ? WEB = 'dist' : console.error('dist no está al día: ejecuta npm run build'); } catch { console.error('Falta dist: ejecuta npm run build'); }
 
+// La app del admin: se instala desde /admin en Chrome para Android
+const APP = { '/app/manifest.webmanifest': 'application/manifest+json', '/app/icono-192.png': 'image/png', '/app/icono-512.png': 'image/png', '/app/icono-mascara.png': 'image/png', '/admin-sw.js': 'text/javascript' };
 const PAGINAS = { '/': ['index.html', 'text/html'], '/admin': ['index.html', 'text/html'], '/taller.js': ['taller.js', 'text/javascript'] };
 
 http.createServer(async (req, res) => {
@@ -132,23 +140,26 @@ http.createServer(async (req, res) => {
       if (demasiados(req, 'clave', 10)) return json(429, { error: 'Demasiados intentos. Espera 10 minutos.' });
       const { clave } = cuerpo;
       if (!crypto.timingSafeEqual(hash(String(clave || '')), hash(CLAVE))) return json(401, { error: 'La clave no es correcta.' });
-      const t = crypto.randomBytes(24).toString('hex');
-      for (const [k, v] of sesiones) if (v < Date.now()) sesiones.delete(k);
-      sesiones.set(t, Date.now() + HORAS_SESION * 36e5);
+      const horas = cuerpo.recordar === true ? 720 : 12, t = nuevaSesion(horas); // 30 días en el móvil del taller
       const seguro = req.headers['x-forwarded-proto'] === 'https' ? '; Secure' : '';
-      res.setHeader('set-cookie', `sesion=${t}; Path=/; HttpOnly; SameSite=Strict; Max-Age=${HORAS_SESION * 3600}${seguro}`);
+      res.setHeader('set-cookie', `sesion=${t}; Path=/; HttpOnly; SameSite=Strict; Max-Age=${horas * 3600}${seguro}`);
       return json(200, { ok: true });
     }
     if (req.method === 'POST' && ruta === '/api/salir') {
-      sesiones.delete(token(req));
+      if (token(req)) cerradas.add(token(req));
       res.setHeader('set-cookie', 'sesion=; Path=/; HttpOnly; SameSite=Strict; Max-Age=0');
       return json(200, { ok: true });
     }
     if (ruta.startsWith('/api/admin/') && !esAdmin(req)) return json(401, { error: 'Entra con la clave del taller.' });
+    if (req.method === 'GET' && APP[ruta]) {
+      res.writeHead(200, { 'content-type': APP[ruta], 'cache-control': ruta.endsWith('.png') ? 'public, max-age=86400' : 'no-cache' });
+      return res.end(fs.readFileSync(path.join(__dirname, 'public', 'app', path.basename(ruta))));
+    }
     if (req.method === 'GET' && PAGINAS[ruta]) {
       const [archivo, tipo] = PAGINAS[ruta];
       res.writeHead(200, { 'content-type': tipo + '; charset=utf-8', 'cache-control': 'no-cache' });
       const texto = fs.readFileSync(path.join(__dirname, WEB, archivo), 'utf8');
+      if (ruta === '/admin') return res.end(texto.replace('</title>', '</title><link rel="manifest" href="/app/manifest.webmanifest"><link rel="apple-touch-icon" href="/app/icono-192.png"><meta name="theme-color" content="#1b1852"><meta name="robots" content="noindex">'));
       return res.end(ruta === '/taller.js' ? `${texto}\nObject.assign(CONFIG, ${JSON.stringify(ajustes)});\n` : texto);
     }
     if (req.method === 'GET' && ruta === '/api/admin/registro') { await leerRegistro(); return json(200, { errores, base: TURSO ? 'turso' : 'archivo', claveFija: !!process.env.ADMIN_PASSWORD }); }

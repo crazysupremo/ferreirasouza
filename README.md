@@ -23,6 +23,9 @@ São regras em `public/taller.js`: não usam IA nem serviços pagos.
 - `INICIOS`: datas das letras das matrículas, para estimar o ano do carro. É aproximado; acrescenta uma linha quando sair uma letra nova.
 - No painel, **Para mirar ahora** junta urgências, atrasos, carros por levantar e lembretes do próximo dia aberto.
 
+## App do admin no Android
+Abre `/admin` no Chrome do telemóvel e toca em **Instalar la app**. Atualiza-se sozinha com o site. Precisa de internet.
+
 ## Registo de erros
 No admin, **Registro de errores** mostra o que falhou (servidor, base de dados, ecrã do cliente e marcações recusadas) e uma verificação do que pode impedir marcações. Não guarda dados de clientes.
 
