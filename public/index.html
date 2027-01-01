@@ -669,6 +669,18 @@ $('f-en').onsubmit = async e => { e.preventDefault(); $('en-e').textContent = ''
 $('salir').onclick = $('salir2').onclick = async () => { try { await api('salir', {}); } catch {} dentro = false; citas = []; vistas = null; if (enAdmin()) ruta(); else location.hash = 'reservar'; };
 setInterval(() => { if (dentro && !demo && !$('panel').hidden && !$('ficha').open && !['ajustes', 'disponibilidad'].includes(vista) && document.activeElement?.id !== 'q') cargar(); }, 30000);
 
+/* Atajos para abrir el código: se bloquean en la web publicada. Es un freno para curiosos, no una protección:
+   lo importante (clave, citas y mensajes) solo está en el servidor */
+if (!['localhost', '127.0.0.1', ''].includes(location.hostname)) {
+  addEventListener('keydown', e => {
+    const k = e.code, f12 = e.key === 'F12', pc = e.ctrlKey && e.shiftKey && ['KeyI', 'KeyJ', 'KeyC'].includes(k), mac = e.metaKey && e.altKey && ['KeyI', 'KeyJ', 'KeyC', 'KeyU'].includes(k), fuente = e.ctrlKey && !e.altKey && !e.shiftKey && k === 'KeyU';
+    if (f12 || pc || mac || fuente) { e.preventDefault(); e.stopPropagation(); }
+  }, true);
+  // Con ratón no sale el menú «Inspeccionar». Con el dedo sí sale el menú: en el móvil hace falta para pegar y no abre el código
+  const raton = matchMedia('(hover:hover) and (pointer:fine)');
+  addEventListener('contextmenu', e => { if (e.pointerType ? e.pointerType === 'mouse' : raton.matches) e.preventDefault(); }, true);
+}
+
 /* ---------- Arranque ---------- */
 const enAdmin = () => location.hash === '#admin' || !location.hash && /\/admin\/?$/.test(location.pathname);
 function ruta() {
