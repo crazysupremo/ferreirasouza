@@ -118,7 +118,7 @@ http.createServer(async (req, res) => {
       const txt = (v, n) => String(v || '').trim().slice(0, n);
       const cita = {
         codigo: Taller.codigo(), estado: 'pendiente', servicio: d.servicio, min: CONFIG.servicios.find(s => s.id === d.servicio).min,
-        fecha: d.fecha, hora: d.hora, matricula: Taller.limpiaMatricula(d.matricula), modelo: txt(d.modelo, 80), km: txt(d.km, 10),
+        fecha: d.fecha, hora: d.hora, matricula: Taller.limpiaMatricula(d.matricula), modelo: txt(d.modelo, 80), km: txt(d.km, 10), color: Taller.COLORES.includes(d.color) ? d.color : '',
         problema: txt(d.problema, 1000), nombre: txt(d.nombre, 80), telefono: txt(d.telefono, 25), email: txt(d.email, 120), creada: new Date().toISOString()
       };
       citas.push(cita); await guardarCita(cita);

@@ -159,8 +159,72 @@ const Taller = (() => {
     a.festivosLocales = [...new Set(d.festivosLocales)].filter(f => /^\d{4}-\d\d-\d\d$/.test(f)).sort().slice(0, 100);
     return { ajustes: a };
   }
+  /* Lee lo que escribe el cliente (español o portugués) y propone un servicio.
+     Son reglas de palabras, no una IA: cada pista suma puntos y gana el servicio con más.
+     Devuelve {servicio, urgente} o null. Para afinarlo, añade palabras aquí. */
+  const PISTAS = [
+    ['averia', 6, /(testigo|luz).{0,14}(aceite|oleo)|(pierde|perde|perdiendo|perdendo|fuga|vaza|gotea|mancha|charco).{0,20}(aceite|oleo|agua|liquido)/],
+    ['averia', 5, /humo|fumaca|quemad|queimad|recalient|superaquec|(motor|temperatura|aguja).{0,20}(calient|caliente|sube|esquent|quente)|(calient|esquent|ferv).{0,15}motor/],
+    ['averia', 4, /embrague|embreagem|caja de cambios|no entran? las? marcha|turbo|tirones|se cala|testigo (del )?motor|luz (del |do )?motor|gasolina|escape/],
+    ['averia', 1, /ruido|barulho|motor|raro|estranh/],
+    ['frenos', 4, /fren|freio|freia|travao|travoes|pastilla|pastilha|\babs\b|pedal.{0,25}(fondo|fundo|hunde)/],
+    ['neumaticos', 4, /neumatic|pneu|rueda|\brodas?\b|pinchaz|pinchad|\bfurad|\bfuro\b|llanta|equilibrad|reventad|alinead|paralelo/],
+    ['neumaticos', 2, /vibra|tiembla|treme|se va (a|hacia) un lado/],
+    ['electricidad', 4, /bateria|no (me )?arranca|nao (liga|pega|arranca)|alternador|electric|eletric|faro|farol|bombilla|lampada|luces|fusible|elevalunas|ventanilla|claxon|buzina/],
+    ['electricidad', 2, /arranca|testigo|\bluz\b/],
+    ['clima', 4, /aire acond|\baire\b|\bar cond|climatiz|calefac|no enfria|nao (gela|esfria)|\ba\/?c\b/],
+    ['clima', 1, /huele|cheir|\bfrio\b/],
+    ['aceite', 4, /cambio de aceite|troca de oleo|filtro|mantenimiento|manutencao/],
+    ['aceite', 3, /aceite|\boleo\b|revision|revisao|niveles/],
+    ['itv', 7, /\bitv\b|inspeccion|inspecao/],
+    ['chapa', 4, /golpe|chapa|pintura|pintar|rayon|rayad|aranaz|abolla|bollo|amassad|arranhad|batida|parachoques|choque|choqu/]
+  ];
+  const URGENCIAS = [
+    [/no (me )?frena|sin frenos|nao (freia|trava)|sem (freio|travoes)|pedal.{0,25}(fondo|fundo|hunde)/, 'No lo conduzcas si no frena bien.'],
+    [/humo|fumaca|quemad|queimad|fuego|\bfogo\b|(huele|olor|cheir\w*) a? ?gasolina/, 'Para el motor y no sigas conduciendo.'],
+    [/recalient|superaquec|(motor|temperatura|aguja).{0,20}(calient|sube|esquent|quente)|(calient|esquent|ferv).{0,15}motor/, 'Para y deja enfriar el motor. No abras el tapón del refrigerante en caliente.'],
+    [/(testigo|luz).{0,14}(aceite|oleo)/, 'Para el motor: puede faltar presión de aceite.'],
+    [/reventad|reventon|estourad/, 'No circules con la rueda así.']
+  ];
+  const llano = t => String(t || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+  function diagnosticar(texto) {
+    const t = llano(texto), puntos = {};
+    for (const [s, n, re] of PISTAS) if (re.test(t) && CONFIG.servicios.some(x => x.id === s)) puntos[s] = (puntos[s] || 0) + n;
+    const urgente = (URGENCIAS.find(([re]) => re.test(t)) || [])[1] || '';
+    const servicio = Object.keys(puntos).sort((a, b) => puntos[b] - puntos[a])[0] || '';
+    return servicio || urgente ? { servicio, urgente } : null;
+  }
+
+  /* Hasta tres propuestas: la primera hora libre, la primera mañana y la primera tarde de otro momento */
+  function propuestas(servicioId, ocupadas) {
+    const r = [], falta = { 'Lo antes posible': () => true, 'Por la mañana': h => h < '14:00', 'Por la tarde': h => h >= '14:00' };
+    for (let i = 0; i <= CONFIG.diasVista && Object.keys(falta).length; i++) {
+      const fecha = sumar(hoy(), i), l = huecos(fecha, servicioId, ocupadas);
+      for (const k of Object.keys(falta)) {
+        const hora = l.find(h => falta[k](h) && !r.some(x => x.fecha === fecha && x.hora < '14:00' === h < '14:00'));
+        if (hora) { r.push({ titulo: k, fecha, hora }); delete falta[k]; }
+      }
+    }
+    return r;
+  }
+
+  /* Año aproximado de una matrícula actual. Fechas de inicio de cada letra conocidas; entre ellas se interpola */
+  const LETRAS = 'BCDFGHJKLMNPRSTVWXYZ', INICIOS = [[0, 2000.72], [2, 2004.7], [3, 2006.35], [4, 2008.1], [5, 2010.95], [6, 2014.85], [9, 2022.67], [10, 2025.28], [10.41, 2026.05]];
+  function anioMatricula(m) {
+    if (!matriculaActual(m)) return 0;
+    const [a, b, c] = [...m.slice(4)].map(x => LETRAS.indexOf(x)), n = a + b / 20 + c / 400;
+    let i = INICIOS.findLastIndex(x => x[0] <= n);
+    const [x0, y0] = INICIOS[i], [x1, y1] = INICIOS[i + 1] || [x0 + 1, y0 + 2.5], y = Math.floor(y0 + (n - x0) / (x1 - x0) * (y1 - y0));
+    return y > +hoy().slice(0, 4) ? 0 : y;
+  }
+  // Minutos reservados entre minutos de trabajo de todos los puestos, de 0 a 100. null = cerrado
+  function carga(fecha, citas) {
+    const t = festivo(fecha) ? 0 : CONFIG.horario[diaSemana(fecha)].reduce((n, [a, b]) => n + aMin(b) - aMin(a), 0);
+    return t ? Math.min(100, Math.round(citas.filter(c => c.fecha === fecha && c.estado !== 'cancelada').reduce((n, c) => n + c.min, 0) / (t * CONFIG.puestos) * 100)) : null;
+  }
+  const COLORES = ['Blanco', 'Gris', 'Negro', 'Rojo', 'Azul', 'Verde', 'Otro'];
   const codigo = () => Array.from(crypto.getRandomValues(new Uint8Array(8)), b => 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'[b % 31]).join('');
   const fechaLarga = f => new Intl.DateTimeFormat('es-ES', { timeZone: 'UTC', weekday: 'long', day: 'numeric', month: 'long' }).format(new Date(f + 'T00:00Z'));
-  return { aMin, aHora, sumar, diaSemana, hoy, festivo, huecos, limpiaMatricula, matriculaActual, pintaMatricula, validar, revisarAjustes, leerHorario, fueraDe, codigo, fechaLarga };
+  return { COLORES, ahora: madrid, diagnosticar, propuestas, anioMatricula, carga, aMin, aHora, sumar, diaSemana, hoy, festivo, huecos, limpiaMatricula, matriculaActual, pintaMatricula, validar, revisarAjustes, leerHorario, fueraDe, codigo, fechaLarga };
 })();
 if (typeof module !== 'undefined') module.exports = { CONFIG, Taller };

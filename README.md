@@ -16,6 +16,13 @@ Edita o bloco `CONFIG` em `public/taller.js`: nome, número de WhatsApp que rece
 http://localhost:3000/admin. Em **Disponibilidad** e **Ajustes** pausas as marcações, pões um máximo por dia e mudas o WhatsApp, os dados, o horário e os dias fechados. A senha aparece no terminal e muda a cada arranque.
 Para uma senha fixa: `ADMIN_PASSWORD=atua-senha npm start`
 
+## Funções inteligentes
+São regras em `public/taller.js`: não usam IA nem serviços pagos.
+- `PISTAS`: palavras (espanhol e português) que ligam a queixa do cliente a um serviço. Acrescenta aqui as que faltarem.
+- `URGENCIAS`: frases que mostram um aviso de segurança ao cliente e marcam a visita como urgente no painel. Revê estes textos.
+- `INICIOS`: datas das letras das matrículas, para estimar o ano do carro. É aproximado; acrescenta uma linha quando sair uma letra nova.
+- No painel, **Para mirar ahora** junta urgências, atrasos, carros por levantar e lembretes do próximo dia aberto.
+
 ## Publicar no Render
 - Build: `npm install`. Start: `npm start`.
 - `ADMIN_PASSWORD`: senha do admin.
