@@ -23,8 +23,8 @@ São regras em `public/taller.js`: não usam IA nem serviços pagos.
 - `INICIOS`: datas das letras das matrículas, para estimar o ano do carro. É aproximado; acrescenta uma linha quando sair uma letra nova.
 - No painel, **Para mirar ahora** junta urgências, atrasos, carros por levantar e lembretes do próximo dia aberto.
 
-## Senha do admin
-O admin escolhe a sua em **Ajustes > Tu clave de entrada**. Com o Turso fica guardada para sempre; sem ele, perde-se ao reiniciar. A senha do servidor (`ADMIN_PASSWORD`, ou a dos Logs) continua a funcionar, para recuperar o acesso.
+## Utilizador e senha do admin
+O admin escolhe os seus em **Ajustes > Tu usuario y tu clave**. Com o Turso fica guardada para sempre; sem ele, perde-se ao reiniciar. A senha do servidor (`ADMIN_PASSWORD`, ou a dos Logs) continua a funcionar com qualquer utilizador, para recuperar o acesso.
 
 ## App do admin no Android
 Abre `/admin` no Chrome do telemóvel e toca em **Instalar la app**. Atualiza-se sozinha com o site. Precisa de internet.
