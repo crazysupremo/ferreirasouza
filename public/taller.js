@@ -3,24 +3,24 @@
 const CONFIG = {
   nombre: 'Taller Ferreira Souza',
   whatsapp: '',            // número que recibe las citas, con prefijo, ej. '34600000000'
-  telefono: '',            // ej. '+34 600 000 000'
+  telefono: '642225606',            // ej. '+34 600 000 000'
   email: '',
   direccion: '',
   responsable: '',         // nombre o empresa y NIF, para la información de privacidad
   puestos: 2,              // vehículos que se atienden a la vez
   pausado: false,          // true = la web no acepta citas nuevas
-  maxDia: 0,               // máximo de citas al día, 0 = sin límite
+  maxDia: 5,               // máximo de citas al día, 0 = sin límite
   intervalo: 30,           // minutos entre una hora y la siguiente
   antelacionHoras: 3,      // antelación mínima para pedir cita
   diasVista: 60,           // hasta cuántos días por delante se puede reservar
   horario: {               // 0 = domingo ... 6 = sábado
     0: [],
-    1: [['08:30', '13:30'], ['15:30', '18:30']],
-    2: [['08:30', '13:30'], ['15:30', '18:30']],
-    3: [['08:30', '13:30'], ['15:30', '18:30']],
-    4: [['08:30', '13:30'], ['15:30', '18:30']],
-    5: [['08:30', '13:30'], ['15:30', '18:30']],
-    6: [['09:00', '13:00']]
+    1: [['19:15', '23:00']],
+    2: [['19:15', '23:00']],
+    3: [['19:15', '23:00']],
+    4: [],
+    5: [['19:15', '23:00']],
+    6: [['08:00', '14:00']]
   },
   festivosLocales: [],     // autonómicos y locales, ej. '2027-04-23'
   servicios: [
@@ -79,6 +79,11 @@ const Taller = (() => {
   const matriculaActual = m => /^\d{4}[BCDFGHJKLMNPRSTVWXYZ]{3}$/.test(m);
   const pintaMatricula = m => matriculaActual(m) ? m.slice(0, 4) + ' ' + m.slice(4) : m;
 
+  // Número que recibe las citas: el de WhatsApp o, si está vacío, el teléfono cuando es un móvil español
+  function numeroWa() {
+    const n = v => String(v || '').replace(/\D/g, '').replace(/^00/, ''), w = n(CONFIG.whatsapp), t = n(CONFIG.telefono);
+    return w || (/^[67]\d{8}$/.test(t) ? '34' + t : /^34[67]\d{8}$/.test(t) ? t : '');
+  }
   // Devuelve {campo: mensaje}; vacío si todo está bien
   function validar(c) {
     const e = {}, t = (v, n) => typeof v === 'string' && v.trim().length >= n;
@@ -225,6 +230,6 @@ const Taller = (() => {
   const COLORES = ['Blanco', 'Gris', 'Negro', 'Rojo', 'Azul', 'Verde', 'Otro'];
   const codigo = () => Array.from(crypto.getRandomValues(new Uint8Array(8)), b => 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'[b % 31]).join('');
   const fechaLarga = f => new Intl.DateTimeFormat('es-ES', { timeZone: 'UTC', weekday: 'long', day: 'numeric', month: 'long' }).format(new Date(f + 'T00:00Z'));
-  return { COLORES, ahora: madrid, diagnosticar, propuestas, anioMatricula, carga, aMin, aHora, sumar, diaSemana, hoy, festivo, huecos, limpiaMatricula, matriculaActual, pintaMatricula, validar, revisarAjustes, leerHorario, fueraDe, codigo, fechaLarga };
+  return { numeroWa, COLORES, ahora: madrid, diagnosticar, propuestas, anioMatricula, carga, aMin, aHora, sumar, diaSemana, hoy, festivo, huecos, limpiaMatricula, matriculaActual, pintaMatricula, validar, revisarAjustes, leerHorario, fueraDe, codigo, fechaLarga };
 })();
 if (typeof module !== 'undefined') module.exports = { CONFIG, Taller };

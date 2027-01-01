@@ -26,7 +26,7 @@ async function sql(...ordenes) {
       if (x.type !== 'ok') throw new Error(x.error?.message);
       return x.response.result.rows.map(f => f.map(c => c.value));
     });
-  } catch (e) { console.error('Turso:', e.message); throw Object.assign(new Error('bd'), { bd: true }); }
+  } catch (e) { anotar('Base de datos', 'Turso', e.message); throw Object.assign(new Error('bd'), { bd: true }); }
 }
 let tablas = false;
 async function cargarDatos() {
@@ -35,7 +35,11 @@ async function cargarDatos() {
     const [c, a] = await sql(['SELECT datos FROM citas'], ["SELECT datos FROM ajustes WHERE id = 'taller'"]);
     citas = c.map(f => JSON.parse(f[0])); ajustes = a[0] ? JSON.parse(a[0][0]) : {};
   } else {
-    const lee = (f, v) => fs.existsSync(f) ? JSON.parse(fs.readFileSync(f, 'utf8')) : v;
+    const lee = (f, v) => {
+      if (!fs.existsSync(f)) return v;
+      try { return JSON.parse(fs.readFileSync(f, 'utf8')); }
+      catch (e) { fs.renameSync(f, f + '.roto-' + Date.now()); anotar('Base de datos', path.basename(f), 'Archivo dañado. Se guardó una copia y se empezó uno nuevo.'); return v; }
+    };
     citas = lee(ARCHIVO, []); ajustes = lee(AJUSTES, {});
   }
   ajustes = { ...FIJOS, ...ajustes };
@@ -44,6 +48,39 @@ async function cargarDatos() {
 function escribe(f, v) { fs.mkdirSync(DATOS, { recursive: true }); fs.writeFileSync(f + '.tmp', JSON.stringify(v, null, 2)); fs.renameSync(f + '.tmp', f); }
 const guardarCita = async c => TURSO ? sql(['INSERT OR REPLACE INTO citas (codigo, datos) VALUES (?, ?)', c.codigo, JSON.stringify(c)]) : escribe(ARCHIVO, citas);
 const guardarAjustes = async () => TURSO ? sql(["INSERT OR REPLACE INTO ajustes (id, datos) VALUES ('taller', ?)", JSON.stringify(ajustes)]) : escribe(AJUSTES, ajustes);
+/* Registro de errores: se ve en /admin. No guarda datos de clientes: se tapan números largos y correos */
+const REGISTRO = path.join(DATOS, 'errores.json');
+let errores = [], leido = false, aviso;
+const limpio = (v, n) => String(v || '').replace(/[^\s@]+@[^\s@]+/g, '(correo)').replace(/\d[\d\s.-]{5,}\d/g, '(número)').slice(0, n);
+function anotar(tipo, donde, mensaje) {
+  const e = { tipo, donde: limpio(donde, 80), mensaje: limpio(mensaje, 300), cuando: new Date().toISOString(), veces: 1 };
+  console.error(`[${tipo}] ${e.donde}: ${e.mensaje}`);
+  const igual = errores.find(x => x.tipo === tipo && x.donde === e.donde && x.mensaje === e.mensaje && Date.now() - Date.parse(x.cuando) < 36e5);
+  if (igual) { igual.veces++; igual.cuando = e.cuando; } else errores.push(e);
+  errores = errores.slice(-100);
+  clearTimeout(aviso); aviso = setTimeout(guardarRegistro, 1000); aviso.unref();
+}
+// Va aparte de sql() para que un fallo de la base no se anote a sí mismo sin fin
+async function registroTurso(orden, ...args) {
+  const r = await fetch(TURSO + '/v2/pipeline', { method: 'POST', headers: { authorization: 'Bearer ' + TOKEN, 'content-type': 'application/json' }, body: JSON.stringify({ requests: [{ type: 'execute', stmt: { sql: orden, args: args.map(value => ({ type: 'text', value })) } }, { type: 'close' }] }), signal: AbortSignal.timeout(10000) });
+  return (await r.json()).results[0].response.result.rows;
+}
+async function leerRegistro() {
+  if (leido) return;
+  try {
+    const t = TURSO ? (await registroTurso("SELECT datos FROM ajustes WHERE id = 'errores'"))[0]?.[0].value : fs.existsSync(REGISTRO) && fs.readFileSync(REGISTRO, 'utf8');
+    if (t) errores = [...JSON.parse(t), ...errores].slice(-100);
+    leido = true;
+  } catch (e) { console.error('Registro:', e.message); }
+}
+async function guardarRegistro() {
+  await leerRegistro();
+  try { TURSO ? await registroTurso("INSERT OR REPLACE INTO ajustes (id, datos) VALUES ('errores', ?)", JSON.stringify(errores)) : escribe(REGISTRO, errores); }
+  catch (e) { console.error('Registro:', e.message); }
+}
+process.on('uncaughtException', e => anotar('Servidor', 'Fallo general', e.stack));
+process.on('unhandledRejection', e => anotar('Servidor', 'Fallo general', e?.stack || e));
+
 // Las peticiones pasan de una en una: así dos personas no pueden quedarse la misma hora
 let cola = Promise.resolve();
 const enOrden = f => { const r = cola.then(f); cola = r.catch(() => {}); return r; };
@@ -66,13 +103,19 @@ const esAdmin = req => (sesiones.get(token(req)) || 0) > Date.now();
 
 function leer(req) {
   return new Promise((ok, mal) => {
-    if (!/^application\/json/.test(req.headers['content-type'] || '')) return mal(new Error('tipo'));
+    if (!/^application\/json/.test(req.headers['content-type'] || '')) return mal(Object.assign(new Error('tipo'), { cliente: true }));
+    const mal2 = mal; mal = e => mal2(Object.assign(e, { cliente: true }));
     const trozos = []; let n = 0;
     req.on('data', d => { n += d.length; if (n > 10000) { mal(new Error('grande')); req.destroy(); } else trozos.push(d); });
     req.on('end', () => { try { const v = JSON.parse(Buffer.concat(trozos)); v && typeof v === 'object' ? ok(v) : mal(new Error('json')); } catch (e) { mal(e); } });
     req.on('error', mal);
   });
 }
+
+/* En Render se sirve la versión compacta de dist (npm run build). Si public cambió después, se sirve public */
+const huella = d => crypto.createHash('sha256').update(['index.html', 'taller.js'].map(f => fs.readFileSync(path.join(__dirname, d, f), 'utf8').replace(/\r\n/g, '\n')).join('\0')).digest('hex');
+let WEB = 'public';
+try { if (process.env.RENDER || process.env.NODE_ENV === 'production') fs.readFileSync(path.join(__dirname, 'dist', '.origen'), 'utf8') === huella('public') ? WEB = 'dist' : console.error('dist no está al día: ejecuta npm run build'); } catch { console.error('Falta dist: ejecuta npm run build'); }
 
 const PAGINAS = { '/': ['index.html', 'text/html'], '/admin': ['index.html', 'text/html'], '/taller.js': ['taller.js', 'text/javascript'] };
 
@@ -82,6 +125,8 @@ http.createServer(async (req, res) => {
   res.setHeader('x-content-type-options', 'nosniff');
   res.setHeader('x-frame-options', 'SAMEORIGIN');
   res.setHeader('referrer-policy', 'same-origin');
+  // Abrir a mano la dirección de un archivo de código o de datos lleva a la portada
+  if (req.headers['sec-fetch-dest'] === 'document' && (ruta === '/taller.js' || ruta.startsWith('/api/'))) { res.writeHead(302, { location: '/' }); return res.end(); }
   const atender = async cuerpo => {
     if (req.method === 'POST' && ruta === '/api/entrar') {
       if (demasiados(req, 'clave', 10)) return json(429, { error: 'Demasiados intentos. Espera 10 minutos.' });
@@ -103,26 +148,36 @@ http.createServer(async (req, res) => {
     if (req.method === 'GET' && PAGINAS[ruta]) {
       const [archivo, tipo] = PAGINAS[ruta];
       res.writeHead(200, { 'content-type': tipo + '; charset=utf-8', 'cache-control': 'no-cache' });
-      const texto = fs.readFileSync(path.join(__dirname, 'public', archivo), 'utf8');
+      const texto = fs.readFileSync(path.join(__dirname, WEB, archivo), 'utf8');
       return res.end(ruta === '/taller.js' ? `${texto}\nObject.assign(CONFIG, ${JSON.stringify(ajustes)});\n` : texto);
+    }
+    if (req.method === 'GET' && ruta === '/api/admin/registro') { await leerRegistro(); return json(200, { errores, base: TURSO ? 'turso' : 'archivo', claveFija: !!process.env.ADMIN_PASSWORD }); }
+    if (req.method === 'POST' && ruta === '/api/admin/registro') { leido = true; errores = []; await guardarRegistro(); return json(200, { errores }); }
+    if (req.method === 'POST' && ruta === '/api/error') {
+      if (!demasiados(req, 'error', 20)) anotar('Pantalla del cliente', cuerpo.donde, cuerpo.mensaje);
+      return json(200, {});
     }
     if (req.method === 'GET' && ruta === '/api/ocupadas') return json(200, ocupadas());
     if (req.method === 'GET' && ruta === '/api/admin/citas') return json(200, citas);
 
     if (req.method === 'POST' && ruta === '/api/citas') {
+      // Si la misma solicitud llega dos veces (mala conexión), se devuelve la cita ya guardada
+      const intento = /^[A-Z0-9]{16}$/.test(cuerpo.intento) ? cuerpo.intento : '', ya = intento && citas.find(c => c.intento === intento);
+      if (ya) return json(201, { ...ya, whatsapp: Taller.numeroWa() });
+      const reglas = () => Object.fromEntries(['horario', 'festivosLocales', 'maxDia', 'puestos', 'intervalo', 'antelacionHoras', 'diasVista', 'pausado'].map(k => [k, CONFIG[k]]));
       if (demasiados(req, 'cita', 10)) return json(429, { error: 'Demasiadas solicitudes. Inténtalo en 10 minutos.' });
-      const d = cuerpo, errores = Taller.validar(d);
-      if (Object.keys(errores).length) return json(400, { error: 'Revisa los datos marcados.', errores });
+      const d = cuerpo, faltan = Taller.validar(d);
+      if (Object.keys(faltan).length) { anotar('Cita rechazada', 'Datos', 'Campos con error: ' + Object.keys(faltan).join(', ')); return json(400, { error: 'Revisa los datos marcados.', errores: faltan }); }
       if (CONFIG.pausado) return json(409, { error: 'Ahora mismo no aceptamos citas nuevas.', pausado: true });
-      if (!Taller.huecos(d.fecha, d.servicio, ocupadas()).includes(d.hora)) return json(409, { error: 'Esa hora ya no está libre. Elige otra.' });
+      if (!Taller.huecos(d.fecha, d.servicio, ocupadas()).includes(d.hora)) { anotar('Cita rechazada', 'Hora no disponible', `${d.servicio}, ${String(d.fecha).split('-').reverse().join('/')} a las ${d.hora}`); return json(409, { error: 'Esa hora ya no está libre. Elige otra.', reglas: reglas() }); }
       const txt = (v, n) => String(v || '').trim().slice(0, n);
       const cita = {
         codigo: Taller.codigo(), estado: 'pendiente', servicio: d.servicio, min: CONFIG.servicios.find(s => s.id === d.servicio).min,
         fecha: d.fecha, hora: d.hora, matricula: Taller.limpiaMatricula(d.matricula), modelo: txt(d.modelo, 80), km: txt(d.km, 10), color: Taller.COLORES.includes(d.color) ? d.color : '',
-        problema: txt(d.problema, 1000), nombre: txt(d.nombre, 80), telefono: txt(d.telefono, 25), email: txt(d.email, 120), creada: new Date().toISOString()
+        problema: txt(d.problema, 1000), nombre: txt(d.nombre, 80), telefono: txt(d.telefono, 25), email: txt(d.email, 120), creada: new Date().toISOString(), intento
       };
       citas.push(cita); await guardarCita(cita);
-      return json(201, { ...cita, whatsapp: CONFIG.whatsapp }); // el número actual, aunque la página se abriera antes
+      return json(201, { ...cita, whatsapp: Taller.numeroWa() }); // el número actual, aunque la página se abriera antes
     }
     if (req.method === 'POST' && (ruta === '/api/consultar' || ruta === '/api/cancelar')) {
       if (demasiados(req, 'codigo', 20)) return json(429, { error: 'Demasiados intentos. Espera 10 minutos.' });
@@ -152,14 +207,15 @@ http.createServer(async (req, res) => {
   };
   try {
     const cuerpo = req.method === 'POST' ? await leer(req) : null;
-    const libre = ['/api/entrar', '/api/salir'].includes(ruta) || (ruta.startsWith('/api/admin/') && !esAdmin(req));
+    const libre = ['/api/entrar', '/api/salir', '/api/error', '/api/admin/registro'].includes(ruta) || (ruta.startsWith('/api/admin/') && !esAdmin(req));
     if (ruta === '/taller.js') { await enOrden(cargarDatos).catch(() => {}); await atender(); }
     else if (ruta.startsWith('/api/') && !libre) await enOrden(async () => { await cargarDatos(); await atender(cuerpo); });
     else await atender(cuerpo);
   } catch (e) {
     if (res.headersSent) return;
     if (e.bd) json(503, { error: 'No podemos abrir la agenda ahora. Inténtalo en un momento.' });
-    else json(400, { error: 'No se pudo procesar la solicitud.' });
+    else if (e.cliente) json(400, { error: 'No se pudo procesar la solicitud.' });
+    else { anotar('Servidor', `${req.method} ${ruta}`, e.stack); json(500, { error: 'Algo falló en el taller. Inténtalo otra vez.' }); }
   }
 }).listen(PUERTO, () => {
   console.log(`\n  Web:    http://localhost:${PUERTO}\n  Admin:  http://localhost:${PUERTO}/admin`);

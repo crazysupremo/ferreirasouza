@@ -23,6 +23,13 @@ São regras em `public/taller.js`: não usam IA nem serviços pagos.
 - `INICIOS`: datas das letras das matrículas, para estimar o ano do carro. É aproximado; acrescenta uma linha quando sair uma letra nova.
 - No painel, **Para mirar ahora** junta urgências, atrasos, carros por levantar e lembretes do próximo dia aberto.
 
+## Registo de erros
+No admin, **Registro de errores** mostra o que falhou (servidor, base de dados, ecrã do cliente e marcações recusadas) e uma verificação do que pode impedir marcações. Não guarda dados de clientes.
+
+## Código compactado
+O site no Render usa a pasta `dist`: o mesmo código, sem comentários e com nomes encurtados. Depois de mudar algo em `public`, corre `npm install` e `npm run build` antes de enviar. Se te esqueceres, o site usa `public` e funciona na mesma.
+Isto dificulta a leitura, mas nenhum site consegue esconder por completo o código que corre no navegador. As senhas, as marcações e a base de dados ficam só no servidor.
+
 ## Publicar no Render
 - Build: `npm install`. Start: `npm start`.
 - `ADMIN_PASSWORD`: senha do admin.
