@@ -1,7 +1,8 @@
 /* Datos y reglas del taller. Los usan la web y el servidor.
    EDITA SOLO ESTE BLOQUE para adaptarlo a tu taller. */
 const CONFIG = {
-  nombre: 'Ferreira Souza Agendamentos',
+  nombre: 'Taller Ferreira Souza',
+  whatsapp: '',            // número que recibe las citas, con prefijo, ej. '34600000000'
   telefono: '',            // ej. '+34 600 000 000'
   email: '',
   direccion: '',
@@ -51,7 +52,7 @@ const Taller = (() => {
     return sumar(`${y}-${String(mes).padStart(2, '0')}-${String(dia).padStart(2, '0')}`, -2);
   }
   const NACIONALES = { '01-01': 'Año Nuevo', '01-06': 'Reyes', '05-01': 'Día del Trabajo', '08-15': 'Asunción', '10-12': 'Fiesta Nacional', '11-01': 'Todos los Santos', '12-06': 'Constitución', '12-08': 'Inmaculada', '12-25': 'Navidad' };
-  const festivo = f => NACIONALES[f.slice(5)] || (f === viernesSanto(+f.slice(0, 4)) && 'Viernes Santo') || (CONFIG.festivosLocales.includes(f) && 'Festivo local') || '';
+  const festivo = f => NACIONALES[f.slice(5)] || (f === viernesSanto(+f.slice(0, 4)) && 'Viernes Santo') || (CONFIG.festivosLocales.includes(f) && 'Cerrado') || '';
 
   // Horas libres de un día para un servicio. ocupadas = [{fecha, hora, min}]
   function huecos(fecha, servicioId, ocupadas) {
@@ -89,8 +90,31 @@ const Taller = (() => {
     if (c.acepta !== true) e.acepta = 'Necesitamos tu permiso para gestionar la cita.';
     return e;
   }
+  // Revisa lo que se guarda desde la página de admin. Devuelve {error} o {ajustes}
+  function revisarAjustes(d) {
+    const a = {}, hora = h => /^([01]\d|2[0-3]):[0-5]\d$/.test(h);
+    for (const [k, n] of [['nombre', 60], ['whatsapp', 25], ['telefono', 25], ['email', 120], ['direccion', 160], ['responsable', 160]]) a[k] = String(d[k] ?? '').trim().slice(0, n);
+    if (!a.nombre) return { error: 'Escribe el nombre del taller.' };
+    a.whatsapp = a.whatsapp.replace(/\D/g, '').replace(/^00/, '');
+    if (/^[67]\d{8}$/.test(a.whatsapp)) a.whatsapp = '34' + a.whatsapp;
+    if (a.whatsapp && !/^\d{10,15}$/.test(a.whatsapp)) return { error: 'Revisa el número de WhatsApp: ponlo con prefijo, por ejemplo 34 600 000 000.' };
+    a.puestos = Number(d.puestos);
+    if (!Number.isInteger(a.puestos) || a.puestos < 1 || a.puestos > 10) return { error: 'Los puestos tienen que ser entre 1 y 10.' };
+    a.horario = {};
+    for (let i = 0; i < 7; i++) {
+      const t = d.horario?.[i];
+      if (!Array.isArray(t) || t.length > 2) return { error: 'Revisa el horario.' };
+      let antes = '';
+      for (const x of t) { if (!Array.isArray(x) || x.length !== 2 || !x.every(hora) || x[0] >= x[1] || x[0] < antes) return { error: `Revisa el horario del ${['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'][i]}: cada turno debe empezar antes de acabar.` }; antes = x[1]; }
+      a.horario[i] = t.map(x => [...x]);
+    }
+    if (!Object.values(a.horario).some(t => t.length)) return { error: 'Tiene que haber al menos un día abierto.' };
+    if (!Array.isArray(d.festivosLocales)) return { error: 'Revisa los días cerrados.' };
+    a.festivosLocales = [...new Set(d.festivosLocales)].filter(f => /^\d{4}-\d\d-\d\d$/.test(f)).sort().slice(0, 100);
+    return { ajustes: a };
+  }
   const codigo = () => Array.from(crypto.getRandomValues(new Uint8Array(8)), b => 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'[b % 31]).join('');
   const fechaLarga = f => new Intl.DateTimeFormat('es-ES', { timeZone: 'UTC', weekday: 'long', day: 'numeric', month: 'long' }).format(new Date(f + 'T00:00Z'));
-  return { aMin, aHora, sumar, diaSemana, hoy, festivo, huecos, limpiaMatricula, matriculaActual, pintaMatricula, validar, codigo, fechaLarga };
+  return { aMin, aHora, sumar, diaSemana, hoy, festivo, huecos, limpiaMatricula, matriculaActual, pintaMatricula, validar, revisarAjustes, codigo, fechaLarga };
 })();
 if (typeof module !== 'undefined') module.exports = { CONFIG, Taller };
