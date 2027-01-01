@@ -39,7 +39,7 @@ label{font-weight:600;font-size:15px}input:not([type=checkbox]),textarea{display
 .serv [aria-pressed=true]{background:var(--ind);border-color:var(--ind);color:#fff}.serv [aria-pressed=true] small{color:#dddbfd}.serv [aria-pressed=true] svg{background:var(--spark);color:var(--frame)}
 .mes{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}.mes h2::first-letter,.may::first-letter{text-transform:uppercase}.mes div{display:flex;gap:6px}.fl{width:44px;height:44px;border:1px solid var(--line);border-radius:10px;font-size:20px;line-height:1}.fl:hover:enabled{border-color:var(--ind)}.fl:disabled{opacity:.35;cursor:default}
 .cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;text-align:center}.cal span{font-size:14px;color:var(--soft);padding:4px 0}.cal button{height:46px;border-radius:10px;font-weight:600;background:var(--tint);color:var(--ind2)}.cal button:hover:enabled{background:#d9d6fa}.cal button:disabled{background:none;color:#8b8ea3;font-weight:400;cursor:default}
-.horas{display:grid;grid-template-columns:repeat(auto-fill,minmax(78px,1fr));gap:8px;margin:8px 0 14px}.horas button{height:46px;border:1px solid var(--line);border-radius:10px;font-weight:600}.horas button:hover{border-color:var(--ind)}.cal [aria-pressed=true],.horas [aria-pressed=true]{background:var(--ind)!important;color:#fff;border-color:var(--ind)}
+.cal .hoy{box-shadow:inset 0 0 0 2px var(--spark)}.horas{display:grid;grid-template-columns:repeat(auto-fill,minmax(78px,1fr));gap:8px;margin:8px 0 14px}.horas button{height:46px;border:1px solid var(--line);border-radius:10px;font-weight:600}.horas button:hover{border-color:var(--ind)}.cal [aria-pressed=true],.horas [aria-pressed=true]{background:var(--ind)!important;color:#fff;border-color:var(--ind)}
 .datos{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px 14px}.w{grid-column:1/-1}.ok{display:flex;gap:12px;font-weight:400}.ok input{width:22px;height:22px;flex:none;margin:1px 0 0;accent-color:var(--ind)}summary{cursor:pointer;padding:8px 0;font-size:15px;color:var(--soft)}
 .lista{margin:0}.lista div{display:flex;gap:16px;align-items:baseline;padding:14px 0;border-top:1px solid var(--line)}.lista div:last-child{border-bottom:1px solid var(--line)}.lista dt{width:96px;flex:none;color:var(--soft)}.lista dd{margin:0;flex:1;font-weight:600;overflow-wrap:anywhere}.lista button{color:var(--ind);font-weight:600;min-height:32px}
 .cod{background:var(--frame);color:#fff;border-radius:14px;padding:22px 24px;margin:24px 0}.cod b{display:block;font-size:clamp(32px,4.4vw,46px);font-stretch:118%;letter-spacing:.05em;line-height:1.15;color:var(--spark)}.wa{display:flex;align-items:center;justify-content:center;text-decoration:none;margin-top:24px;background:#0b7a53}.wa:hover{background:#075a3d}.izq footer{font-size:14px;color:var(--soft)}.izq footer p+p{margin-top:2px}
@@ -49,7 +49,7 @@ label{font-weight:600;font-size:15px}input:not([type=checkbox]),textarea{display
 <div id="pausa" hidden><h1>Ahora no aceptamos citas nuevas</h1><p>Vuelve a intentarlo más adelante. Si ya tienes cita, sigue en pie.</p><p id="pausa-t" style="margin-bottom:24px"></p><a class="go" href="#micita" style="display:flex;align-items:center;justify-content:center;text-decoration:none">Consultar mi cita</a></div>
 <form id="f" novalidate>
 <div data-paso="0"><h1>¿Qué necesita tu vehículo?</h1><p>Elige un servicio. Si no lo tienes claro, lo miramos.</p><div class="serv" id="serv"></div></div>
-<div data-paso="1" hidden><h1>¿Cuándo lo traes?</h1><p id="p-dur"></p><div class="mes"><h2 id="mes-t" aria-live="polite"></h2><div><button type="button" class="fl" id="ant" aria-label="Mes anterior">‹</button><button type="button" class="fl" id="sig" aria-label="Mes siguiente">›</button></div></div><div class="cal" id="cal"></div><p class="soft" style="font-size:14px;margin-top:8px">Los días en gris están completos o cerrados.</p><h3 id="dia-t" class="may" style="margin:22px 0 8px"></h3><div id="horas"></div></div>
+<div data-paso="1" hidden><h1>¿Cuándo lo traes?</h1><p id="p-dur"></p><div class="mes"><h2 id="mes-t" aria-live="polite"></h2><div><button type="button" class="fl" id="ant" aria-label="Mes anterior">‹</button><button type="button" class="fl" id="sig" aria-label="Mes siguiente">›</button></div></div><div class="cal" id="cal"></div><p class="soft" style="font-size:14px;margin-top:8px">Los días en gris están completos, cerrados o ya pasaron. Hoy lleva borde amarillo.</p><h3 id="dia-t" class="may" style="margin:22px 0 8px"></h3><div id="horas"></div></div>
 <div data-paso="2" hidden><h1>Tu vehículo y tus datos</h1><p>Te llamaremos solo por esta reparación.</p><div class="datos">
 <label>Matrícula<input id="matricula" maxlength="12" autocomplete="off" spellcheck="false" placeholder="1234 BCD" style="text-transform:uppercase"><span class="err" data-e="matricula"></span></label>
 <label>Marca y modelo<input id="modelo" autocomplete="off" placeholder="Seat Ibiza"><span class="err" data-e="modelo"></span></label>
@@ -166,6 +166,7 @@ $('con').textContent = [C.direccion, C.telefono].filter(Boolean).join(', '); $('
 }
 textos();
 
+const cuando = f => (f === T.hoy() ? 'hoy, ' : f === T.sumar(T.hoy(), 1) ? 'mañana, ' : '') + T.fechaLarga(f);
 const libres = f => T.huecos(f, st.servicio, ocupadas);
 function coche() {
   const m = T.limpiaMatricula($('matricula').value), a = st.servicio && aspecto(st.servicio);
@@ -184,7 +185,7 @@ function pintar() {
   $('atras').hidden = !st.paso; $('seguir').textContent = st.paso === 3 ? 'Confirmar cita' : 'Continuar';
   if (st.paso === 1) calendario();
   $('seguir').disabled = !st.paso && !st.servicio || st.paso === 1 && !st.hora;
-  if (st.paso === 3) $('rev').innerHTML = [['Servicio', nomServ(st.servicio), 0], ['Día y hora', `${may(T.fechaLarga(st.fecha))}, ${st.hora}`, 1], ['Vehículo', `${T.pintaMatricula(T.limpiaMatricula($('matricula').value))}, ${$('modelo').value}`, 2], ['Contacto', `${$('nombre').value}, ${$('telefono').value}`, 2]].map(([a, b, i]) => `<div><dt>${a}</dt><dd>${esc(b)}</dd><button type="button" data-i="${i}" aria-label="Cambiar ${a.toLowerCase()}">Cambiar</button></div>`).join('');
+  if (st.paso === 3) $('rev').innerHTML = [['Servicio', nomServ(st.servicio), 0], ['Día y hora', `${may(cuando(st.fecha))}, ${st.hora}`, 1], ['Vehículo', `${T.pintaMatricula(T.limpiaMatricula($('matricula').value))}, ${$('modelo').value}`, 2], ['Contacto', `${$('nombre').value}, ${$('telefono').value}`, 2]].map(([a, b, i]) => `<div><dt>${a}</dt><dd>${esc(b)}</dd><button type="button" data-i="${i}" aria-label="Cambiar ${a.toLowerCase()}">Cambiar</button></div>`).join('');
   coche();
 }
 function calendario() {
@@ -196,10 +197,10 @@ function calendario() {
   $('mes-t').textContent = new Intl.DateTimeFormat('es-ES', { timeZone: 'UTC', month: 'long', year: 'numeric' }).format(new Date(ini + 'T00:00Z'));
   $('ant').disabled = st.mes <= T.hoy().slice(0, 7); $('sig').disabled = st.mes >= T.sumar(T.hoy(), C.diasVista).slice(0, 7);
   let h = [...'LMXJVSD'].map(d => `<span>${d}</span>`).join('') + '<span></span>'.repeat((T.diaSemana(ini) + 6) % 7);
-  for (let f = ini; f.slice(0, 7) === st.mes; f = T.sumar(f, 1)) { const fe = T.festivo(f); h += `<button type="button" data-f="${f}" aria-pressed="${f === st.fecha}" aria-label="${T.fechaLarga(f)}${fe ? ', ' + fe : ''}" title="${fe}" ${libres(f).length ? '' : 'disabled'}>${+f.slice(8)}</button>`; }
-  $('cal').innerHTML = h; $('dia-t').textContent = T.fechaLarga(st.fecha);
+  for (let f = ini; f.slice(0, 7) === st.mes; f = T.sumar(f, 1)) { const fe = T.festivo(f); h += `<button type="button" data-f="${f}" aria-pressed="${f === st.fecha}" ${f === T.hoy() ? 'class="hoy"' : ''} aria-label="${cuando(f)}${fe ? ', ' + fe : ''}" title="${fe}" ${libres(f).length ? '' : 'disabled'}>${+f.slice(8)}</button>`; }
+  $('cal').innerHTML = h; $('dia-t').textContent = cuando(st.fecha);
   const g = (t, a) => a.length ? `<span class="soft">${t}</span><div class="horas">${a.map(x => `<button type="button" data-h="${x}" aria-pressed="${x === st.hora}">${x}</button>`).join('')}</div>` : '';
-  $('horas').innerHTML = g('Mañana', l.filter(x => x < '14:00')) + g('Tarde', l.filter(x => x >= '14:00')) || '<p>No quedan horas libres en estas fechas.</p>';
+  $('horas').innerHTML = g('Por la mañana', l.filter(x => x < '14:00')) + g('Por la tarde', l.filter(x => x >= '14:00')) || '<p>No quedan horas libres en estas fechas.</p>';
 }
 const datos = () => ({ servicio: st.servicio, fecha: st.fecha, hora: st.hora, acepta: $('acepta').checked, ...Object.fromEntries(CAMPOS.map(i => [i, $(i).value])) });
 function marcar(e) { document.querySelectorAll('[data-e]').forEach(x => { x.textContent = e[x.dataset.e] || ''; $(x.dataset.e).setAttribute('aria-invalid', !!e[x.dataset.e]); }); const p = Object.keys(e)[0]; if (p) $(p)?.focus(); return !p; }

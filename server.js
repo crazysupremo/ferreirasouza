@@ -111,7 +111,7 @@ http.createServer(async (req, res) => {
       const d = cuerpo, errores = Taller.validar(d);
       if (Object.keys(errores).length) return json(400, { error: 'Revisa los datos marcados.', errores });
       if (CONFIG.pausado) return json(409, { error: 'Ahora mismo no aceptamos citas nuevas.', pausado: true });
-      if (!Taller.huecos(d.fecha, d.servicio, ocupadas()).includes(d.hora)) return json(409, { error: 'Esa hora acaba de ocuparse. Elige otra.' });
+      if (!Taller.huecos(d.fecha, d.servicio, ocupadas()).includes(d.hora)) return json(409, { error: 'Esa hora ya no está libre. Elige otra.' });
       const txt = (v, n) => String(v || '').trim().slice(0, n);
       const cita = {
         codigo: Taller.codigo(), estado: 'pendiente', servicio: d.servicio, min: CONFIG.servicios.find(s => s.id === d.servicio).min,
